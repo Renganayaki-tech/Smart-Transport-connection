@@ -1,0 +1,923 @@
+.business-vehicles-page {
+  width: 100%;
+  padding-bottom: 24px;
+}
+
+.business-vehicles-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.business-vehicles-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.business-vehicles-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(249, 115, 22, 0.12);
+  color: #f97316;
+}
+
+.business-vehicles-title h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.business-vehicles-title p {
+  margin: 6px 0 0;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.business-vehicles-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.business-vehicles-refresh,
+.business-vehicles-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.business-vehicles-refresh {
+  background: var(--card-bg, white);
+  color: var(--text-color, #334155);
+  border: 1px solid var(--border-color, #dbe2ea);
+}
+
+.business-vehicles-add {
+  background: #f97316;
+  color: white;
+  border: none;
+}
+
+.business-vehicles-form-card {
+  background: var(--card-bg, white);
+  color: var(--text-color, #1e293b);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.business-vehicles-form-card h3 {
+  margin-top: 0;
+  margin-bottom: 22px;
+}
+
+.business-vehicles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.business-vehicles-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.business-vehicles-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.business-vehicles-field label {
+  color: #334155;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.business-vehicles-field input,
+.business-vehicles-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #192b3d;
+  color: #f1f5f9;
+  font: inherit;
+}
+
+.business-vehicles-field input::placeholder {
+  color: #94a3b8;
+}
+
+.business-vehicles-field input:focus,
+.business-vehicles-field select:focus {
+  outline: none;
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}
+
+.business-vehicles-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.business-vehicles-cancel,
+.business-vehicles-submit {
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.business-vehicles-cancel {
+  background: transparent;
+  color: var(--text-color, #334155);
+  border: 1px solid var(--border-color, #cbd5e1);
+}
+
+.business-vehicles-submit {
+  background: #f97316;
+  color: white;
+  border: none;
+}
+
+.business-vehicles-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.business-vehicles-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card-bg, white);
+  color: var(--text-color, #1e293b);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.business-vehicles-summary strong {
+  font-size: 28px;
+  color: #f97316;
+}
+
+.business-vehicles-summary span {
+  color: var(--text-secondary, #64748b);
+}
+
+.business-vehicles-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.business-vehicle-card {
+  background: var(--card-bg, white);
+  color: var(--text-color, #1e293b);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.business-vehicle-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.business-vehicle-card-header h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.business-vehicle-card-header p {
+  margin: 6px 0 0;
+  color: var(--text-secondary, #64748b);
+}
+
+.vehicle-status {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vehicle-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.vehicle-status.verified {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.vehicle-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.vehicle-status.suspended {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.business-vehicle-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.business-vehicle-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.business-vehicle-details span {
+  font-size: 12px;
+  color: var(--text-secondary, #64748b);
+}
+
+.business-vehicle-details strong {
+  font-size: 14px;
+}
+
+.business-vehicle-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.business-vehicle-deactivate {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  background: transparent;
+  border-radius: 9px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.business-vehicles-empty {
+  text-align: center;
+  padding: 40px 20px;
+  background: var(--card-bg, white);
+  color: var(--text-color, #1e293b);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+}
+
+.business-vehicles-empty svg {
+  color: #f97316;
+}
+
+.business-vehicles-empty p {
+  color: var(--text-secondary, #64748b);
+}
+
+.business-vehicles-message {
+  padding: 12px 15px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+
+.business-vehicles-message.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.business-vehicles-message.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.business-vehicles-loading {
+  text-align: center;
+  padding: 40px;
+}
+
+@media (max-width: 700px) {
+  .business-vehicles-grid,
+  .business-vehicles-list {
+    grid-template-columns: 1fr;
+  }
+
+  .business-vehicles-field.full-width {
+    grid-column: auto;
+  }
+
+  .business-vehicles-form-card {
+    padding: 16px;
+  }
+
+  .business-vehicles-header {
+    align-items: flex-start;
+  }
+
+  .business-vehicles-actions {
+    width: 100%;
+  }
+
+  .business-vehicles-add {
+    flex: 1;
+  }
+
+  .business-vehicles-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .business-vehicles-cancel,
+  .business-vehicles-submit {
+    width: 100%;
+  }
+}
+.business-vehicle-documents-button {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px;
+  border: 1px solid var(--border-color, #cbd5e1); border-radius: 9px;
+  color: var(--text-color, #334155); background: transparent; cursor: pointer; font-weight: 600;
+}
+.business-vehicle-review-reason { margin-top: 14px; padding: 12px; border-radius: 9px; background: #fff1f2; color: #9f1239; font-size: 13px; }
+.business-vehicle-review-date { color: var(--text-secondary, #64748b); font-size: 12px; margin: 8px 0 0; }
+.business-vehicle-document-panel { margin-top: 22px; padding: 22px; border: 1px solid var(--border-color, #dbe2ea); border-radius: 16px; background: var(--card-bg, white); color: var(--text-color, #1e293b); }
+.business-vehicle-document-panel header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+.business-vehicle-document-panel header h3 { margin:0; }
+.business-vehicle-document-panel header p { margin:5px 0 0; color:var(--text-secondary, #64748b); }
+.business-vehicle-document-panel header button { border:1px solid var(--border-color, #cbd5e1); border-radius:8px; padding:8px 12px; background:transparent; color:inherit; cursor:pointer; }
+.business-vehicle-document-checklist { display:grid; gap:10px; }
+.business-vehicle-document-row { display:grid; grid-template-columns:24px minmax(120px,1fr) auto; align-items:center; gap:10px; padding:12px; border:1px solid var(--border-color, #e2e8f0); border-radius:10px; }
+.business-vehicle-document-row small { grid-column:2/-1; color:#b91c1c; }
+.business-vehicle-document-row button { grid-column:3; border:0; background:#eef2ff; color:#3730a3; padding:6px 9px; border-radius:7px; cursor:pointer; }
+.business-vehicle-document-upload { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:end; margin-top:18px; }
+.business-vehicle-document-upload label { display:flex; flex-direction:column; gap:7px; font-weight:600; font-size:13px; }
+.business-vehicle-document-upload input,.business-vehicle-document-upload select { width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:8px; }
+.business-vehicle-document-upload small { font-weight:400; color:var(--text-secondary, #64748b); }
+.business-vehicle-document-upload button { display:flex; justify-content:center; align-items:center; gap:7px; padding:11px; border:0; border-radius:9px; background:#f97316; color:white; font-weight:600; cursor:pointer; }
+.business-vehicle-document-upload button:disabled { opacity:.6; cursor:not-allowed; }
+.business-vehicle-doc-note { margin-bottom:0; font-size:13px; color:var(--text-secondary, #64748b); }
+@media(max-width:700px) { .business-vehicle-document-upload { grid-template-columns:1fr; } .business-vehicle-document-row { grid-template-columns:24px 1fr; } .business-vehicle-document-row span:last-of-type,.business-vehicle-document-row button { grid-column:2; } }
+
+/* Professional vehicle document manager, consistent with Driver Vehicle Documents */
+.business-vehicle-doc-modal-backdrop { position: fixed; inset: 0; z-index: 1200; display: flex; justify-content: center; align-items: flex-start; padding: 24px; overflow-y: auto; background: rgba(2, 6, 23, .72); backdrop-filter: blur(4px); }
+.business-vehicle-document-panel { width: min(1100px, 100%); box-sizing: border-box; margin: auto; padding: 24px; border: 1px solid rgba(148, 163, 184, .28); border-radius: 18px; background: var(--card-bg, #1e293b); color: var(--text-color, #e2e8f0); box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+.business-vehicle-document-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+.business-vehicle-document-heading h3 { margin: 0; font-size: 24px; }
+.business-vehicle-document-heading p { margin: 6px 0 0; color: var(--text-secondary, #94a3b8); }
+.business-vehicle-document-heading button { padding: 10px 14px; border-radius: 9px; border: 1px solid var(--border-color, #475569); background: transparent; color: inherit; cursor: pointer; }
+.business-vehicle-document-status-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.business-vehicle-doc-summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; border: 1px solid #475569; border-radius: 10px; background: rgba(15, 23, 42, .25); font-size: 13px; }
+.business-vehicle-doc-summary strong { white-space: nowrap; font-size: 12px; }
+.business-vehicle-doc-summary.verified { border-color: rgba(34,197,94,.35); color: #22c55e; background: rgba(34,197,94,.07); }
+.business-vehicle-doc-summary.pending { border-color: rgba(245,158,11,.35); color: #f59e0b; background: rgba(245,158,11,.07); }
+.business-vehicle-doc-summary.rejected { border-color: rgba(239,68,68,.35); color: #ef4444; background: rgba(239,68,68,.07); }
+.business-vehicle-doc-summary.missing { color: #94a3b8; }
+.business-vehicle-document-upload-clean { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(220px, 1.5fr) minmax(150px, .8fr) auto; align-items: end; gap: 12px; padding: 16px; margin-bottom: 18px; border: 1px solid var(--border-color, #475569); border-radius: 12px; background: rgba(15, 23, 42, .22); }
+.business-vehicle-document-upload-clean label { display: flex; flex-direction: column; gap: 7px; font-weight: 600; font-size: 13px; }
+.business-vehicle-document-upload-clean input, .business-vehicle-document-upload-clean select { min-width: 0; padding: 10px; border-radius: 8px; border: 1px solid #64748b; background: #17283b; color: #e2e8f0; font: inherit; }
+.business-vehicle-document-upload-clean small { color: #94a3b8; font-weight: 400; }
+.business-vehicle-document-upload-clean button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 14px; border: 0; border-radius: 9px; background: #f97316; color: white; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.business-vehicle-document-upload-clean button:disabled { opacity: .55; cursor: not-allowed; }
+.business-vehicle-document-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.business-vehicle-document-card { padding: 18px; border: 1px solid var(--border-color, #475569); border-radius: 12px; background: rgba(15, 23, 42, .18); }
+.business-vehicle-document-card.missing { opacity: .82; }
+.business-vehicle-document-card-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.business-vehicle-document-card h4 { margin: 0; font-size: 17px; }
+.latest-upload-badge { border-radius: 999px; padding: 5px 9px; background: rgba(34,197,94,.14); color: #22c55e; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.business-vehicle-document-filename { margin: 12px 0; color: var(--text-secondary, #94a3b8); overflow-wrap: anywhere; }
+.business-vehicle-document-date { margin: 8px 0; color: var(--text-secondary, #94a3b8); font-size: 13px; }
+.business-vehicle-document-rejection { padding: 10px; border-radius: 8px; background: rgba(239,68,68,.1); color: #fca5a5; font-size: 13px; }
+.business-vehicle-document-actions { display: flex; gap: 9px; margin-top: 14px; }
+.business-vehicle-document-actions button { padding: 9px 12px; border: 1px solid var(--border-color, #64748b); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; font-weight: 600; }
+.business-vehicle-doc-note { margin: 16px 0 0; color: var(--text-secondary, #94a3b8); font-size: 13px; }
+@media (max-width: 850px) { .business-vehicle-document-upload-clean { grid-template-columns: 1fr 1fr; } .business-vehicle-document-upload-clean button { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .business-vehicle-doc-modal-backdrop { padding: 10px; } .business-vehicle-document-panel { padding: 15px; } .business-vehicle-document-status-summary, .business-vehicle-document-cards, .business-vehicle-document-upload-clean { grid-template-columns: 1fr; } .business-vehicle-document-upload-clean button { grid-column: auto; } }
+
+/* Corrective responsive document modal: cards follow the Driver Vehicle Documents single-column layout. */
+.business-vehicle-doc-modal-backdrop {
+  box-sizing: border-box;
+  padding: 24px 24px 24px clamp(300px, 21vw, 360px);
+  align-items: flex-start;
+}
+.business-vehicle-document-panel {
+  width: min(960px, 100%);
+  max-width: calc(100vw - 380px);
+  margin: 20px auto;
+  min-width: 0;
+}
+.business-vehicle-document-status-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.business-vehicle-document-upload-clean {
+  grid-template-columns: minmax(150px, .8fr) minmax(220px, 1.4fr) minmax(150px, .7fr) auto;
+}
+.business-vehicle-document-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+.business-vehicle-document-card {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.business-vehicle-document-filename {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.business-vehicle-document-actions {
+  flex-wrap: wrap;
+}
+.business-vehicle-document-message {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.business-vehicle-document-message.error {
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, .4);
+  background: rgba(127, 29, 29, .28);
+}
+.business-vehicle-document-message.success {
+  color: #bbf7d0;
+  border: 1px solid rgba(34, 197, 94, .35);
+  background: rgba(20, 83, 45, .25);
+}
+@media (max-width: 1050px) {
+  .business-vehicle-doc-modal-backdrop { padding: 14px; }
+  .business-vehicle-document-panel { max-width: 100%; width: 100%; margin: 10px auto; }
+  .business-vehicle-document-upload-clean { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .business-vehicle-document-upload-clean button { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .business-vehicle-doc-modal-backdrop { padding: 8px; }
+  .business-vehicle-document-panel { padding: 12px; border-radius: 12px; margin: 4px auto; }
+  .business-vehicle-document-heading h3 { font-size: 20px; }
+  .business-vehicle-document-status-summary,
+  .business-vehicle-document-upload-clean { grid-template-columns: minmax(0, 1fr); }
+  .business-vehicle-document-upload-clean button { grid-column: auto; width: 100%; }
+  .business-vehicle-document-card { padding: 14px; }
+  .business-vehicle-document-card-title { flex-wrap: wrap; }
+  .business-vehicle-document-actions button { flex: 1 1 120px; }
+}
+
+/* Final modal layout correction: center within viewport, never reserve sidebar width. */
+.business-vehicle-doc-modal-backdrop { padding: 16px !important; align-items: flex-start !important; justify-content: center !important; }
+.business-vehicle-document-panel { width: min(1080px, calc(100vw - 32px)) !important; max-width: none !important; margin: 12px auto !important; overflow: hidden; }
+.business-vehicle-document-status-summary { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.business-vehicle-document-upload-clean { grid-template-columns: minmax(180px, .8fr) minmax(240px, 1.4fr) auto !important; align-items: end; }
+.business-vehicle-document-upload-clean label { min-width: 0; }
+.business-vehicle-document-upload-clean input[type="file"] { width: 100%; min-width: 0; box-sizing: border-box; }
+.business-vehicle-document-cards { grid-template-columns: minmax(0, 1fr) !important; }
+.business-vehicle-document-requirements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; padding: 12px; border-radius: 10px; border: 1px solid rgba(148,163,184,.28); background: rgba(15,23,42,.3); }
+.business-vehicle-document-requirements div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.business-vehicle-document-requirements strong { color: #f8fafc; font-size: 13px; }
+.business-vehicle-document-requirements span { color: #cbd5e1; font-size: 13px; line-height: 1.45; }
+@media (max-width: 900px) { .business-vehicle-document-upload-clean { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) !important; } .business-vehicle-document-upload-clean button { grid-column: 1 / -1; width: 100%; } }
+@media (max-width: 640px) { .business-vehicle-doc-modal-backdrop { padding: 8px !important; } .business-vehicle-document-panel { width: calc(100vw - 16px) !important; margin: 4px auto !important; padding: 12px !important; } .business-vehicle-document-status-summary, .business-vehicle-document-upload-clean, .business-vehicle-document-requirements { grid-template-columns: minmax(0, 1fr) !important; } .business-vehicle-document-upload-clean button { grid-column: auto; width: 100%; } .business-vehicle-document-requirements { padding: 10px; } .business-vehicle-document-heading { flex-wrap: wrap; } .business-vehicle-document-card { width: 100%; min-width: 0; } }
+
+/* =========================================================
+   MANILOAD BUSINESS VEHICLE DOCUMENT MODAL — FINAL UI FIX
+   Fix sidebar overlap, desktop sizing and document layout
+========================================================= */
+
+/* Desktop: modal should only occupy the main-content area */
+.business-vehicle-doc-modal-backdrop {
+  left: 245px !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+
+  padding: 20px !important;
+  overflow-y: auto !important;
+}
+
+/* Modal panel */
+.business-vehicle-document-panel {
+  width: 100% !important;
+  max-width: 1000px !important;
+  max-height: calc(100vh - 40px) !important;
+
+  margin: auto !important;
+  padding: 22px !important;
+
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+
+  box-sizing: border-box !important;
+}
+
+/* Status summary */
+.business-vehicle-document-status-summary {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+/* Upload section — clean 2-column layout */
+.business-vehicle-document-upload-clean {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  align-items: end !important;
+}
+
+/* Inputs must never overflow */
+.business-vehicle-document-upload-clean label {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+.business-vehicle-document-upload-clean input,
+.business-vehicle-document-upload-clean select {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Upload button spans the full width */
+.business-vehicle-document-upload-clean button {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+
+/* Document cards: one document per row */
+.business-vehicle-document-cards {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 14px !important;
+}
+
+/* Prevent long filenames from breaking layout */
+.business-vehicle-document-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.business-vehicle-document-filename {
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
+/* Document card buttons */
+.business-vehicle-document-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.business-vehicle-document-actions button {
+  flex: 0 1 auto !important;
+}
+
+/* Tablet sidebar width */
+@media (max-width: 1050px) and (min-width: 701px) {
+  .business-vehicle-doc-modal-backdrop {
+    left: 220px !important;
+  }
+
+  .business-vehicle-document-panel {
+    padding: 18px !important;
+  }
+}
+
+/* Mobile: no desktop sidebar */
+@media (max-width: 700px) {
+  .business-vehicle-doc-modal-backdrop {
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+
+    padding: 10px !important;
+    align-items: flex-start !important;
+  }
+
+  .business-vehicle-document-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 20px) !important;
+
+    margin: 0 auto !important;
+    padding: 15px !important;
+    border-radius: 14px !important;
+  }
+
+  /* Stack status badges */
+  .business-vehicle-document-status-summary {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .business-vehicle-doc-summary {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Stack upload fields */
+  .business-vehicle-document-upload-clean {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+
+  .business-vehicle-document-upload-clean button {
+    grid-column: auto !important;
+    width: 100% !important;
+  }
+
+  /* Full-width document cards */
+  .business-vehicle-document-cards {
+    grid-template-columns: 1fr !important;
+  }
+
+  .business-vehicle-document-card {
+    padding: 14px !important;
+  }
+
+  .business-vehicle-document-card-title {
+    flex-wrap: wrap !important;
+  }
+
+  /* Buttons fit mobile width */
+  .business-vehicle-document-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .business-vehicle-document-actions button {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .business-vehicle-document-heading {
+    align-items: center !important;
+  }
+
+  .business-vehicle-document-heading h3 {
+    font-size: 21px !important;
+  }
+}
+/* Mobile: clearly show mandatory/optional vehicle documents */
+@media (max-width: 768px) {
+  .vehicle-documents-note,
+  .document-requirements,
+  .vehicle-document-requirements {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 16px 0 !important;
+    padding: 12px !important;
+    line-height: 1.6 !important;
+    font-size: 14px !important;
+    white-space: normal !important;
+    color: #cbd5e1 !important;
+  }
+}
+
+/* Fix mandatory/optional note visibility on mobile */
+@media (max-width: 768px) {
+  .business-vehicle-document-panel {
+    overflow-y: auto !important;
+    max-height: 90vh !important;
+    padding-bottom: 24px !important;
+  }
+
+  .business-vehicle-doc-note {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    flex-shrink: 0 !important;
+    margin: 20px 0 10px !important;
+    padding: 14px 12px !important;
+    border: 1px solid #f59e0b !important;
+    border-radius: 10px !important;
+    background: rgba(245, 158, 11, 0.10) !important;
+    color: #fbbf24 !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+    text-align: center !important;
+    white-space: normal !important;
+  }
+}
+
+/* =========================================
+   PROFESSIONAL VEHICLE DOCUMENT REQUIREMENTS
+========================================= */
+
+.business-vehicle-document-requirements {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 18px 0 22px;
+  padding: 18px;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 14px;
+  background: rgba(59, 130, 246, 0.07);
+}
+
+.business-vehicle-requirements-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.business-vehicle-requirements-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.15);
+  font-size: 20px;
+}
+
+.business-vehicle-requirements-heading h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.business-vehicle-requirements-heading p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.business-vehicle-requirements-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.business-vehicle-requirement {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.business-vehicle-requirement > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.business-vehicle-requirement.required {
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.business-vehicle-requirement.required .requirement-check {
+  color: #22c55e;
+  font-weight: 800;
+}
+
+.business-vehicle-requirement.optional {
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.business-vehicle-requirement.optional .requirement-check {
+  color: #f59e0b;
+}
+
+.requirement-label {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.required .requirement-label {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.optional .requirement-label {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.business-vehicle-requirements-footer {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #94a3b8;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .business-vehicle-requirements-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .business-vehicle-document-requirements {
+    margin: 14px 0 18px;
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .business-vehicle-requirements-heading {
+    margin-bottom: 12px;
+  }
+
+  .business-vehicle-requirements-heading h4 {
+    font-size: 15px;
+  }
+
+  .business-vehicle-requirements-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .business-vehicle-requirement {
+    padding: 11px;
+  }
+
+  .business-vehicle-requirement > span:nth-child(2) {
+    font-size: 14px;
+  }
+
+  .requirement-label {
+    font-size: 10px;
+  }
+
+  .business-vehicle-requirements-footer {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+/* Simple and clear document requirement message */
+.business-vehicle-doc-note {
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.10);
+  border-left: 4px solid #f59e0b;
+  color: #fbbf24;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.business-vehicle-doc-note strong {
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .business-vehicle-doc-note {
+    margin: 12px 0;
+    padding: 10px 12px;
+    font-size: 13px;
+    text-align: left;
+  }
+}

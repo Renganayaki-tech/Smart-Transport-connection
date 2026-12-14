@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from accounts.managers import normalize_phone_number
 from businesses.models import Business
+from vehicles.models import Vehicle
 
 from .models import (
     DriverProfile,
@@ -116,6 +117,8 @@ class DriverDocumentSerializer(serializers.ModelSerializer):
             "document_file_name",
             "previous_version",
             "verification_status",
+            "expiry_date",
+            "licence_classes",
             "uploaded_at",
             "verified_at",
             "rejection_reason",
@@ -126,6 +129,8 @@ class DriverDocumentSerializer(serializers.ModelSerializer):
             "document_file_name",
             "previous_version",
             "verification_status",
+            "expiry_date",
+            "licence_classes",
             "uploaded_at",
             "verified_at",
             "rejection_reason",
@@ -245,6 +250,8 @@ class DriverDocumentVerificationSerializer(serializers.ModelSerializer):
             "id",
             "verification_status",
             "rejection_reason",
+            "expiry_date",
+            "licence_classes",
             "verified_at",
             "verified_by",
         ]
@@ -297,6 +304,30 @@ class DriverDocumentVerificationSerializer(serializers.ModelSerializer):
                 })
 
         if verification_status == DriverDocument.VerificationStatus.VERIFIED:
+            if self.instance.document_type == DriverDocument.DocumentType.DRIVING_LICENCE:
+                expiry_date = attrs.get("expiry_date", self.instance.expiry_date)
+                licence_classes = attrs.get("licence_classes", self.instance.licence_classes)
+                if not expiry_date:
+                    raise serializers.ValidationError({
+                        "expiry_date": "Enter the Driving Licence expiry date."
+                    })
+                if expiry_date < timezone.localdate():
+                    raise serializers.ValidationError({
+                        "expiry_date": "An expired Driving Licence cannot be verified."
+                    })
+                if not isinstance(licence_classes, list) or not licence_classes:
+                    raise serializers.ValidationError({
+                        "licence_classes": "Provide at least one verified licence class code."
+                    })
+                attrs["licence_classes"] = sorted({
+                    str(code).strip().upper()
+                    for code in licence_classes
+                    if str(code).strip()
+                })
+                if not attrs["licence_classes"]:
+                    raise serializers.ValidationError({
+                        "licence_classes": "Provide at least one valid licence class code."
+                    })
             if rejection_reason.strip():
                 raise serializers.ValidationError({
                     "rejection_reason": (
@@ -319,6 +350,12 @@ class DriverDocumentVerificationSerializer(serializers.ModelSerializer):
             "",
         )
 
+        if instance.document_type == DriverDocument.DocumentType.DRIVING_LICENCE:
+            if "expiry_date" in validated_data:
+                instance.expiry_date = validated_data["expiry_date"]
+            if "licence_classes" in validated_data:
+                instance.licence_classes = validated_data["licence_classes"]
+
         instance.verified_by = request.user
         instance.verified_at = timezone.now()
 
@@ -335,6 +372,10 @@ class DriverBusinessCreateSerializer(serializers.Serializer):
 
     driver = serializers.PrimaryKeyRelatedField(
         queryset=DriverProfile.objects.filter(is_active=True),
+        required=False,
+    )
+    invited_vehicle = serializers.PrimaryKeyRelatedField(
+        queryset=Vehicle.objects.filter(is_active=True, verification_status="VERIFIED", business__is_active=True),
         required=False,
     )
 
@@ -362,6 +403,9 @@ class DriverBusinessCreateSerializer(serializers.Serializer):
                 })
 
             attrs["association_driver"] = selected_driver
+            if not selected_driver.is_registration_ready:
+                raise serializers.ValidationError({"driver": "Only verified, registration-ready drivers can receive hiring invitations."})
+            attrs["association_initiated_by"] = DriverBusiness.InitiatedBy.BUSINESS_OWNER
 
         else:
             # Driver-initiated request:
@@ -380,6 +424,7 @@ class DriverBusinessCreateSerializer(serializers.Serializer):
                 })
 
             attrs["association_driver"] = driver
+            attrs["association_initiated_by"] = DriverBusiness.InitiatedBy.DRIVER
 
         return attrs
 
@@ -387,6 +432,8 @@ class DriverBusinessCreateSerializer(serializers.Serializer):
 
         business = validated_data["business"]
         driver = validated_data["association_driver"]
+        initiated_by = validated_data.get("association_initiated_by", DriverBusiness.InitiatedBy.DRIVER)
+        invited_vehicle = validated_data.get("invited_vehicle")
 
         try:
             with transaction.atomic():
@@ -430,6 +477,8 @@ class DriverBusinessCreateSerializer(serializers.Serializer):
                         DriverBusiness.AssociationStatus.PENDING
                     )
                     association.status_reason = ""
+                    association.initiated_by = initiated_by
+                    association.invited_vehicle = invited_vehicle
                     association.join_date = None
                     association.approved_by = None
                     association.approved_at = None
@@ -441,6 +490,8 @@ class DriverBusinessCreateSerializer(serializers.Serializer):
                         business=business,
                         driver=driver,
                         status=DriverBusiness.AssociationStatus.PENDING,
+                        initiated_by=initiated_by,
+                        invited_vehicle=invited_vehicle,
                     )
 
                 return association
@@ -455,15 +506,19 @@ class DriverBusinessCreateSerializer(serializers.Serializer):
 
 
 class DriverBusinessReadSerializer(serializers.ModelSerializer):
+    business_name = serializers.CharField(source="business.business_name", read_only=True)
 
     class Meta:
         model = DriverBusiness
         fields = [
             "id",
             "business",
+            "business_name",
             "driver",
             "status",
             "status_reason",
+            "initiated_by",
+            "invited_vehicle",
             "join_date",
             "approved_by",
             "approved_at",

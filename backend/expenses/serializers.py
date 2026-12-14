@@ -5,9 +5,10 @@ from rest_framework import serializers
 from businesses.models import Business
 from trips.models import Trip
 
-from .models import Expense, ExpenseReimbursement
+from .models import Expense, ExpenseReimbursement, ExpenseClaim
 
 from decimal import Decimal
+import json
 
 MAX_RECEIPT_SIZE = 5 * 1024 * 1024
 
@@ -89,6 +90,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "id",
             "business",
             "trip",
+            "claim",
             "category",
             "category_display",
             "amount",
@@ -287,12 +289,6 @@ class ExpenseRejectSerializer(serializers.Serializer):
         trim_whitespace=True,
     )
     
-class ExpenseWithdrawSerializer(serializers.Serializer):
-    reason = serializers.CharField(
-        required=True,
-        allow_blank=False,
-        trim_whitespace=True,
-    )
 
 class ExpenseCancelSerializer(serializers.Serializer):
     reason = serializers.CharField(
@@ -334,3 +330,103 @@ class ExpenseReimbursementSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+class ExpenseClaimItemInputSerializer(serializers.Serializer):
+    category = serializers.ChoiceField(choices=Expense.Category.choices)
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Expense amount must be greater than zero.")
+        return value
+
+
+class DriverExpenseClaimCreateSerializer(serializers.Serializer):
+    trip = serializers.UUIDField()
+    expense_date = serializers.DateField()
+    payment_method = serializers.ChoiceField(choices=Expense.PaymentMethod.choices)
+    items = ExpenseClaimItemInputSerializer(many=True, min_length=1)
+    receipt = serializers.FileField(required=False, allow_null=True)
+
+
+    def to_internal_value(self, data):
+        # Convert multipart QueryDict into a regular dictionary
+        # so the nested serializer receives a real Python list.
+        if hasattr(data, "get") and isinstance(data.get("items"), str):
+            try:
+                data = {
+                    key: data.get(key)
+                    for key in data.keys()
+                }
+                data["items"] = json.loads(data["items"])
+            except (TypeError, ValueError):
+                raise serializers.ValidationError({
+                    "items": "Provide expense items as valid JSON."
+                })
+
+        return super().to_internal_value(data)
+
+
+    def validate_expense_date(self, value):
+        if value > timezone.localdate():
+            raise serializers.ValidationError("Expense date cannot be in the future.")
+        return value
+
+    def validate_receipt(self, value):
+        return validate_receipt_file(value)
+
+
+class ExpenseClaimSerializer(serializers.ModelSerializer):
+    driver_name = serializers.SerializerMethodField()
+    items = ExpenseSerializer(many=True, read_only=True)
+    claimed_amount = serializers.SerializerMethodField()
+    approved_amount = serializers.SerializerMethodField()
+    reimbursed_amount = serializers.SerializerMethodField()
+    balance_due = serializers.SerializerMethodField()
+    trip_label = serializers.SerializerMethodField()
+    reimbursement_history = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ExpenseClaim
+        fields = ["id", "business", "trip", "trip_label", "driver_name", "submitted_by", "expense_date",
+                  "payment_method", "status", "reviewed_by", "reviewed_at", "rejection_reason",
+                  "created_at", "items", "claimed_amount", "approved_amount", "reimbursed_amount", "balance_due",
+                  "reimbursement_history"]
+        read_only_fields = fields
+
+    def _sum(self, obj, status_filter=None):
+        qs = obj.items.all()
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        return sum((item.amount for item in qs), Decimal("0.00"))
+
+    def get_claimed_amount(self, obj):
+        return self._sum(obj)
+
+    def get_approved_amount(self, obj):
+        return self._sum(obj, Expense.Status.APPROVED)
+
+    def get_reimbursed_amount(self, obj):
+        return sum((r.amount for item in obj.items.all() for r in item.reimbursements.all()), Decimal("0.00"))
+
+    def get_balance_due(self, obj):
+        return max(Decimal("0.00"), self.get_approved_amount(obj) - self.get_reimbursed_amount(obj))
+
+    def get_reimbursement_history(self, obj):
+        transactions = [
+            reimbursement
+            for item in obj.items.all()
+            for reimbursement in item.reimbursements.all()
+        ]
+        transactions.sort(key=lambda transaction: (transaction.payment_date, transaction.created_at))
+        return ExpenseReimbursementSerializer(transactions, many=True).data
+
+    def get_trip_label(self, obj):
+        return f"{obj.trip.pickup_location} → {obj.trip.drop_location}"
+
+    def get_driver_name(self, obj):
+        if obj.trip and obj.trip.driver:
+            return obj.trip.driver.full_name
+
+        return "Driver name unavailable"

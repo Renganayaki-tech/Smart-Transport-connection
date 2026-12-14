@@ -31,6 +31,7 @@ class UserRegistrationView(APIView):
                         "id": str(user.id),
                         "phone_number": user.phone_number,
                         "email": user.email,
+                    "is_staff": user.is_staff,
                     },
                 },
                 status=status.HTTP_201_CREATED,
@@ -64,6 +65,7 @@ class UserLoginView(APIView):
                         "id": str(user.id),
                         "phone_number": user.phone_number,
                         "email": user.email,
+                    "is_staff": user.is_staff,
                     },
                     "tokens": {
                         "refresh": str(refresh),
@@ -94,6 +96,7 @@ class UserProfileView(APIView):
                     "id": str(user.id),
                     "phone_number": user.phone_number,
                     "email": user.email,
+                    "is_staff": user.is_staff,
                 },
             },
             status=status.HTTP_200_OK,

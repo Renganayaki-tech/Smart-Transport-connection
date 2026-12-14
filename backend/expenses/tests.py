@@ -489,6 +489,8 @@ class SubmitDriverExpenseServiceTests(TestCase):
             verification_status=DriverDocument.VerificationStatus.VERIFIED,
             verified_at=timezone.now(),
             verified_by=self.owner,
+            expiry_date=timezone.localdate() + timedelta(days=365),
+            licence_classes=["LMV"],
         )
 
         # Add a verified identity document.
@@ -1635,6 +1637,8 @@ class DriverExpenseSubmitAPITests(TestCase):
             verification_status=DriverDocument.VerificationStatus.VERIFIED,
             verified_at=timezone.now(),
             verified_by=self.owner,
+            expiry_date=timezone.localdate() + timedelta(days=365),
+            licence_classes=["MCWG"],
         )
 
         # Verified identity document.
@@ -1701,6 +1705,43 @@ class DriverExpenseSubmitAPITests(TestCase):
         self.assertEqual(response.status_code, 201, response.data)
 
         return Expense.objects.get()
+
+    def test_driver_can_submit_multiple_items_as_one_claim(self):
+        self.client.force_authenticate(user=self.driver_user)
+        payload = {
+            "trip": str(self.trip.id),
+            "expense_date": timezone.localdate().isoformat(),
+            "payment_method": Expense.PaymentMethod.UPI,
+            "items": [
+                {"category": Expense.Category.FUEL, "amount": "1200.00", "description": "Diesel"},
+                {"category": Expense.Category.TOLL, "amount": "350.00", "description": "Highway toll"},
+            ],
+        }
+        response = self.client.post("/api/expenses/driver-submit-claim/", payload, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["claimed_amount"], Decimal("1550.00"))
+        self.assertEqual(len(response.data["items"]), 2)
+        self.assertEqual(Expense.objects.filter(claim_id=response.data["id"]).count(), 2)
+
+    def test_owner_approves_all_items_in_a_claim_atomically(self):
+        self.client.force_authenticate(user=self.driver_user)
+        payload = {
+            "trip": str(self.trip.id),
+            "expense_date": timezone.localdate().isoformat(),
+            "payment_method": Expense.PaymentMethod.CASH,
+            "items": [
+                {"category": Expense.Category.FUEL, "amount": "800.00", "description": "Fuel"},
+                {"category": Expense.Category.FOOD, "amount": "200.00", "description": "Meal"},
+            ],
+        }
+        submitted = self.client.post("/api/expenses/driver-submit-claim/", payload, format="json")
+        self.assertEqual(submitted.status_code, 201, submitted.data)
+        claim_id = submitted.data["id"]
+        self.client.force_authenticate(user=self.owner)
+        reviewed = self.client.post(f"/api/expenses/claims/{claim_id}/approve/", {}, format="json")
+        self.assertEqual(reviewed.status_code, 200, reviewed.data)
+        self.assertEqual(reviewed.data["status"], "APPROVED")
+        self.assertEqual(Expense.objects.filter(claim_id=claim_id, status=Expense.Status.APPROVED).count(), 2)
 
     def test_unauthenticated_user_cannot_submit_expense(self):
 
@@ -1924,121 +1965,6 @@ class DriverExpenseSubmitAPITests(TestCase):
 
         self.assertEqual(Expense.objects.count(), 0)
         
-    def test_driver_can_withdraw_own_pending_expense(self):
-        expense = self.create_pending_expense()
-
-        response = self.client.post(
-            f"/api/expenses/{expense.id}/withdraw/",
-            {"reason": "Entered the wrong amount."},
-            format="json",
-    )
-
-        self.assertEqual(response.status_code, 200, response.data)
-
-        expense.refresh_from_db()
-
-        self.assertEqual(expense.status, Expense.Status.WITHDRAWN)
-        self.assertEqual(expense.withdrawn_by, self.driver_user)
-        self.assertIsNotNone(expense.withdrawn_at)
-        self.assertEqual(
-            expense.withdrawal_reason,
-            "Entered the wrong amount.",
-    )
-
-        audit = ExpenseAuditLog.objects.get(
-            expense=expense,
-            action=ExpenseAuditLog.Action.WITHDRAWN,
-    )
-
-        self.assertEqual(audit.performed_by, self.driver_user)
-        self.assertEqual(audit.previous_status, Expense.Status.PENDING)
-        self.assertEqual(audit.new_status, Expense.Status.WITHDRAWN)
-
-
-    def test_unauthenticated_user_cannot_withdraw_expense(self):
-        expense = self.create_pending_expense()
-        self.client.force_authenticate(user=None)
-
-        response = self.client.post(
-            f"/api/expenses/{expense.id}/withdraw/",
-            {"reason": "Wrong entry."},
-            format="json",
-    )
-
-        self.assertEqual(response.status_code, 401)
-
-        expense.refresh_from_db()
-        self.assertEqual(expense.status, Expense.Status.PENDING)
-
-
-    def test_another_driver_cannot_withdraw_expense(self):
-        expense = self.create_pending_expense()
-
-        another_driver = User.objects.create_user(
-            phone_number="+919000003099",
-            password="TestPassword123!",
-    )
-
-        self.client.force_authenticate(user=another_driver)
-
-        response = self.client.post(
-            f"/api/expenses/{expense.id}/withdraw/",
-            {"reason": "Trying to withdraw another driver's expense."},
-            format="json",
-    )
-
-        self.assertEqual(response.status_code, 400)
-
-        expense.refresh_from_db()
-        self.assertEqual(expense.status, Expense.Status.PENDING)
-
-
-    def test_withdrawal_requires_a_reason(self):
-        expense = self.create_pending_expense()
-
-        response = self.client.post(
-            f"/api/expenses/{expense.id}/withdraw/",
-            {"reason": "   "},
-            format="json",
-    )
-
-        self.assertEqual(response.status_code, 400)
-
-        expense.refresh_from_db()
-        self.assertEqual(expense.status, Expense.Status.PENDING)
-
-
-    def test_driver_cannot_withdraw_same_expense_twice(self):
-        expense = self.create_pending_expense()
-
-        url = f"/api/expenses/{expense.id}/withdraw/"
-
-        first_response = self.client.post(
-            url,
-            {"reason": "Incorrect amount."},
-            format="json",
-    )
-
-        self.assertEqual(first_response.status_code, 200)
-
-        second_response = self.client.post(
-                url,
-            {"reason": "Trying again."},
-            format="json",
-    )
-
-        self.assertEqual(second_response.status_code, 400)
-
-        self.assertEqual(
-            ExpenseAuditLog.objects.filter(
-            expense=expense,
-            action=ExpenseAuditLog.Action.WITHDRAWN,
-            ).count(),
-            1,
-    )
-
-
-
 class OwnerExpenseRejectAPITests(TestCase):
 
     def setUp(self):

@@ -14,7 +14,7 @@ from drivers.models import (
     DriverBusiness,
 )
 from trips.models import Trip
-from vehicles.models import Vehicle
+from vehicles.models import Vehicle, VehicleAssignment, VehicleDocument
 
 
 class DriverBusinessDeactivateTests(APITestCase):
@@ -35,13 +35,11 @@ class DriverBusinessDeactivateTests(APITestCase):
         )
 
         # Create a staff user to verify dummy driver documents.
-        self.staff_user = User.objects.create_user(
-            phone_number="+919100000003",
-            email="staff@test.com",
-            password="TestPassword123!",
+        self.staff_user = User.objects.create_superuser(
+        phone_number="+919100000003",
+        email="staff@test.com",
+        password="TestPassword123!",
         )
-        self.staff_user.is_staff = True
-        self.staff_user.save(update_fields=["is_staff"])
 
         # Create the owner's business.
         self.business = Business.objects.create(
@@ -94,6 +92,33 @@ class DriverBusinessDeactivateTests(APITestCase):
             permit_type=Vehicle.PermitType.STATE,
         )
 
+        self.vehicle.required_licence_class = "TEST_CLASS"
+        # The test vehicle is approved only after its required documents exist.
+        now = timezone.now()
+        for doc_type in [VehicleDocument.DocumentType.RC, VehicleDocument.DocumentType.INSURANCE, VehicleDocument.DocumentType.PERMIT]:
+            VehicleDocument.objects.create(
+                vehicle=self.vehicle,
+                document_type=doc_type,
+                document_file=SimpleUploadedFile(f"{doc_type}_vehicle_test.pdf", b"%PDF-1.4 test", content_type="application/pdf"),
+                expiry_date=(timezone.localdate() + timedelta(days=365) if doc_type in [VehicleDocument.DocumentType.INSURANCE, VehicleDocument.DocumentType.PERMIT] else None),
+                verification_status=VehicleDocument.VerificationStatus.VERIFIED,
+                verified_at=now,
+                verified_by=self.staff_user,
+            )
+        self.vehicle.verification_status = Vehicle.VerificationStatus.VERIFIED
+        self.vehicle.reviewed_by = self.staff_user
+        self.vehicle.reviewed_at = now
+        self.vehicle.save()
+
+        self.vehicle_assignment = VehicleAssignment.objects.create(
+            vehicle=self.vehicle,
+            driver_business=self.association,
+            status=VehicleAssignment.Status.ACTIVE,
+            requested_by=self.owner,
+            approved_by=self.owner,
+            approved_at=timezone.now(),
+        )
+
         self.deactivate_url = (
             f"/api/drivers/business-associations/"
             f"{self.association.id}/deactivate/"
@@ -115,6 +140,16 @@ class DriverBusinessDeactivateTests(APITestCase):
             ),
             verified_at=timezone.now(),
             verified_by=self.staff_user,
+                expiry_date=(
+                    timezone.localdate() + timedelta(days=365)
+                    if document_type == DriverDocument.DocumentType.DRIVING_LICENCE
+                    else None
+                ),
+                licence_classes=(
+                    ["TEST_CLASS"]
+                    if document_type == DriverDocument.DocumentType.DRIVING_LICENCE
+                    else []
+                ),
         )
 
     def create_trip(self, trip_status):
@@ -124,6 +159,7 @@ class DriverBusinessDeactivateTests(APITestCase):
             business=self.business,
             vehicle=self.vehicle,
             driver=self.driver,
+            vehicle_assignment=self.vehicle_assignment,
             created_by=self.owner,
             customer_name="Test Customer",
             customer_phone="+919100000005",
@@ -136,6 +172,7 @@ class DriverBusinessDeactivateTests(APITestCase):
             planned_start_datetime=start_time,
             planned_end_datetime=start_time + timedelta(hours=5),
             status=trip_status,
+
         )
 
     def deactivate(self, user=None, reason="Driver left the business"):
@@ -519,6 +556,8 @@ class DriverDocumentVerificationTests(APITestCase):
             ),
             verified_at=timezone.now(),
             verified_by=self.staff_user,
+            expiry_date=timezone.localdate() + timedelta(days=365),
+            licence_classes=["TEST_CLASS"],
         )
 
         self.verify_url = (

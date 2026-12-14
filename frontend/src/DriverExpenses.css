@@ -1,0 +1,422 @@
+.driver-expenses{padding:24px;max-width:1200px;margin:0 auto;color:var(--text-primary,#172033)}.expense-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.expense-heading h1{margin:3px 0 8px;font-size:clamp(24px,3vw,32px)}.expense-heading p{margin:0;color:var(--text-secondary,#687386)}.expense-eyebrow{font-size:11px;letter-spacing:1.4px;font-weight:700;color:#6478b5!important}.expense-refresh,.expense-withdraw{border:1px solid #d7deea;background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer}.expense-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}.expense-stat-grid article,.expense-panel{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e4e8ef);border-radius:13px;padding:18px}.expense-stat-grid span{display:block;color:#687386;font-size:13px}.expense-stat-grid strong{display:block;font-size:25px;margin-top:7px}.expense-panel{margin:0 0 20px}.expense-panel h2{font-size:18px;margin:0 0 8px}.expense-help{font-size:13px;color:#687386;margin:0 0 16px}.expense-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.expense-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}.expense-form input,.expense-form select,.expense-form textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d7deea;border-radius:8px;background:var(--input-bg,#fff);color:inherit;font:inherit;font-weight:400}.expense-wide{grid-column:1/-1}.expense-submit{justify-self:start;background:#405eb5;color:#fff;border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer}.expense-submit:disabled{opacity:.65}.expense-alert{padding:11px 14px;border-radius:8px;margin:0 0 16px}.expense-alert.error{background:#fff0f0;color:#a32929}.expense-alert.success{background:#eaf8ef;color:#237444}.expense-table-wrap{overflow-x:auto}.expense-table{width:100%;border-collapse:collapse;font-size:13px}.expense-table th,.expense-table td{text-align:left;padding:12px 10px;border-bottom:1px solid #e7ebf2;white-space:nowrap}.expense-table th{color:#687386;font-weight:600}.expense-status{display:inline-block;border-radius:30px;padding:4px 9px;font-size:11px;font-weight:700;background:#eef1f5}.expense-status.pending{background:#fff3d7;color:#875c08}.expense-status.approved{background:#e4f7eb;color:#207346}.expense-status.rejected{background:#ffebeb;color:#a32929}.expense-status.withdrawn,.expense-status.cancelled{background:#edf0f4;color:#596273}@media(max-width:700px){.driver-expenses{padding:14px}.expense-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.expense-form{grid-template-columns:1fr}.expense-wide{grid-column:auto}.expense-heading{align-items:flex-start}}
+
+/* ===== Driver Expenses: Readability Fix ===== */
+
+/* Main page text */
+.driver-expenses {
+    color: #172033 !important;
+}
+
+/* Main heading */
+.driver-expenses .expense-heading h1 {
+    color: #f1f5f9 !important;
+}
+
+/* Subtitle */
+.driver-expenses .expense-heading p {
+    color: #cbd5e1 !important;
+}
+
+/* White cards: force dark readable text */
+.driver-expenses .expense-panel,
+.driver-expenses .expense-stat-grid article {
+    background: #ffffff !important;
+    color: #172033 !important;
+}
+
+/* Card headings */
+.driver-expenses .expense-panel h2 {
+    color: #172033 !important;
+}
+
+/* Form labels */
+.driver-expenses .expense-form label {
+    color: #263449 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+
+/* Help text */
+.driver-expenses .expense-help {
+    color: #526176 !important;
+}
+
+/* Statistics labels */
+.driver-expenses .expense-stat-grid span {
+    color: #526176 !important;
+}
+
+/* Statistics numbers */
+.driver-expenses .expense-stat-grid strong {
+    color: #172033 !important;
+}
+
+/* Expense history table */
+.driver-expenses .expense-table th {
+    color: #263449 !important;
+}
+
+.driver-expenses .expense-table td {
+    color: #172033 !important;
+}
+
+/* Empty history message */
+.driver-expenses .expense-panel p {
+    color: #526176 !important;
+}
+
+/* Inputs remain dark with readable text */
+.driver-expenses .expense-form input,
+.driver-expenses .expense-form select,
+.driver-expenses .expense-form textarea {
+    color: #f1f5f9 !important;
+    background: #192b3d !important;
+    border: 1px solid #64748b !important;
+}
+
+/* Input placeholder text */
+.driver-expenses .expense-form input::placeholder,
+.driver-expenses .expense-form textarea::placeholder {
+    color: #a8b5c7 !important;
+}
+
+/* Improve form label visibility */
+.driver-expenses .expense-form label {
+    line-height: 1.5 !important;
+}
+
+/* Responsive spacing */
+@media (max-width: 700px) {
+    .driver-expenses {
+        padding: 14px !important;
+    }
+}
+
+
+/* Default button text color */
+.driver-expenses button {
+    color: #172033;
+}
+
+.driver-expenses .refresh-btn {
+    background: #4f46e5 !important;
+    color: #ffffff !important;
+    border: 1px solid #6366f1 !important;
+    border-radius: 8px !important;
+    padding: 10px 16px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+}
+
+.driver-expenses .refresh-btn:hover {
+    background: #4338ca !important;
+}
+
+
+/* My Expenses refresh button - visibility fix */
+.driver-expenses .expense-refresh {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid #1d4ed8 !important;
+    border-radius: 8px !important;
+    padding: 10px 18px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    min-width: 90px !important;
+    min-height: 40px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15) !important;
+}
+
+.driver-expenses .expense-refresh:hover {
+    background-color: #1d4ed8 !important;
+}
+
+/* Grouped trip expense claim additions */
+.expense-line-items { margin-top: 8px; }
+.expense-line-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.expense-line-heading h3 { margin:0; font-size:1rem; }
+.expense-add-line, .expense-remove-line, .expense-approve, .expense-reject { border:1px solid #d7dce3; border-radius:8px; padding:8px 12px; cursor:pointer; font:inherit; }
+.expense-add-line { background:#f3f6ff; color:#334b9b; font-weight:600; }
+.expense-line { display:grid; grid-template-columns:minmax(140px,1fr) minmax(110px,.7fr) minmax(160px,1.2fr) auto; align-items:end; gap:12px; padding:12px; margin-bottom:10px; border:1px solid #e5e8ee; border-radius:10px; }
+.expense-line label { display:flex; flex-direction:column; gap:6px; }
+.expense-remove-line { background:#fff5f5; color:#a42b2b; }
+.expense-claim-total { display:flex; justify-content:space-between; align-items:center; padding:14px 4px 4px; font-weight:600; }
+.expense-claim-total strong { font-size:1.2rem; }
+.expense-trip-group { margin-top:18px; }
+.expense-trip-group h3 { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin:0 0 10px; font-size:1rem; }
+.expense-trip-group h3 span { color:#6b7280; font-weight:500; }
+.expense-review-actions { display:flex; gap:6px; }
+.expense-approve { background:#e9f8ef; color:#176b38; }
+.expense-reject { background:#fff0f0; color:#a12727; }
+.expense-table tfoot th { border-top:1px solid #dfe3e8; padding:12px; text-align:left; }
+@media (max-width: 700px) { .expense-line { grid-template-columns:1fr 1fr; } .expense-line label:last-of-type { grid-column:1 / -1; } }
+
+
+
+/* Grouped expense claim action buttons */
+.expense-add-line,
+.expense-remove-line,
+.expense-approve,
+.expense-reject {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 9px 14px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 40px;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Add Item — primary action */
+.driver-expenses .expense-add-line {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+}
+
+.driver-expenses .expense-add-line:hover {
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+}
+
+/* Remove — destructive action */
+.driver-expenses .expense-remove-line {
+    background: #fee2e2 !important;
+    color: #b91c1c !important;
+    border-color: #fecaca !important;
+}
+
+.driver-expenses .expense-remove-line:hover {
+    background: #fecaca !important;
+    color: #991b1b !important;
+}
+
+/* Owner approval */
+.driver-expenses .expense-approve {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    border-color: #bbf7d0 !important;
+}
+
+/* Owner rejection */
+.driver-expenses .expense-reject {
+    background: #fee2e2 !important;
+    color: #b91c1c !important;
+    border-color: #fecaca !important;
+}
+
+
+/* Rejection modal overlay */
+.expense-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* Modal card */
+.expense-rejection-modal {
+  width: 100%;
+  max-width: 480px;
+  padding: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.25);
+  animation: expense-modal-appear 0.18s ease-out;
+}
+
+.expense-modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.expense-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.expense-modal-header h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.expense-modal-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.expense-modal-details {
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.expense-modal-details p {
+  margin: 5px 0;
+  color: #475569;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.expense-modal-details strong {
+  color: #0f172a;
+}
+
+.expense-rejection-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.expense-rejection-label span {
+  color: #dc2626;
+}
+
+.expense-rejection-textarea {
+  width: 100%;
+  min-height: 110px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.expense-rejection-textarea:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.expense-rejection-textarea::placeholder {
+  color: #94a3b8;
+}
+
+.expense-rejection-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.expense-modal-error {
+  margin: 10px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.expense-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.expense-modal-cancel,
+.expense-modal-confirm {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.expense-modal-cancel {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.expense-modal-cancel:hover {
+  background: #e2e8f0;
+}
+
+.expense-modal-confirm {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.expense-modal-confirm:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.expense-modal-confirm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.expense-modal-cancel:active,
+.expense-modal-confirm:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@keyframes expense-modal-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .expense-rejection-modal {
+    padding: 20px;
+  }
+
+  .expense-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .expense-modal-cancel,
+  .expense-modal-confirm {
+    width: 100%;
+  }
+}

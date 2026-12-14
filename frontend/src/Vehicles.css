@@ -1,0 +1,440 @@
+/* Compact, responsive vehicle-management UI */
+
+.vehicles-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text, #e5e7eb);
+}
+
+.vehicles-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vehicles-heading h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.vehicles-heading p {
+  margin: 3px 0 0;
+  color: var(--muted, #9ca3af);
+  font-size: 0.92rem;
+}
+
+.vehicles-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vehicles-primary,
+.vehicle-secondary,
+.vehicles-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.vehicles-primary {
+  background: #f97316;
+  color: #fff;
+}
+
+.vehicles-primary:hover {
+  background: #ea580c;
+}
+
+.vehicles-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vehicle-secondary,
+.vehicles-refresh {
+  background: var(--surface, #1e293b);
+  color: inherit;
+  border-color: var(--border, #475569);
+}
+
+.vehicles-alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+}
+
+.vehicles-alert.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.vehicles-alert.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.vehicle-form,
+.vehicle-documents {
+  border: 1px solid var(--border, #475569);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--surface, #1e293b);
+}
+
+.vehicle-form h3,
+.vehicle-documents h3 {
+  margin: 0 0 12px;
+  font-size: 1.08rem;
+}
+
+.vehicle-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vehicle-form label,
+.vehicle-doc-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.vehicle-form input,
+.vehicle-form select,
+.vehicle-doc-form input,
+.vehicle-doc-form select {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #475569);
+  background: var(--input-bg, #111827);
+  color: inherit;
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+.vehicle-help {
+  color: var(--muted, #9ca3af);
+  font-size: 0.82rem;
+  margin: 10px 0;
+}
+
+.vehicles-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.vehicle-card {
+  border: 1px solid var(--border, #475569);
+  border-radius: 12px;
+  padding: 13px;
+  background: var(--surface, #1e293b);
+}
+
+.vehicle-card-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.vehicle-card-title {
+  min-width: 0;
+}
+
+.vehicle-card-top h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.vehicle-card-top p {
+  margin: 3px 0 0;
+  color: var(--muted, #9ca3af);
+  font-size: 0.88rem;
+}
+
+.vehicle-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #f9731620;
+  color: #f97316;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.vehicle-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 20px;
+  margin-left: auto;
+  background: #e5e7eb;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.vehicle-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.vehicle-status.verified {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.vehicle-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.vehicle-status.suspended {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.vehicle-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 12px 0;
+}
+
+.vehicle-details span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+}
+
+.vehicle-details b {
+  font-size: 0.72rem;
+  color: var(--muted, #9ca3af);
+}
+
+.vehicles-empty {
+  padding: 22px;
+  text-align: center;
+  border: 1px dashed var(--border, #475569);
+  border-radius: 12px;
+  color: var(--muted, #9ca3af);
+}
+
+.vehicles-empty h3 {
+  color: inherit;
+  font-size: 1.05rem;
+  margin: 8px 0;
+}
+
+.vehicle-doc-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.vehicle-doc-heading h3 {
+  margin: 0;
+}
+
+.vehicle-doc-heading p {
+  margin: 3px 0 0;
+  color: var(--muted, #9ca3af);
+  font-size: 0.88rem;
+}
+
+.vehicle-doc-checklist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vehicle-doc-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border, #475569);
+  border-radius: 9px;
+  padding: 9px;
+  font-size: 0.84rem;
+  min-width: 0;
+}
+
+.vehicle-doc-check span {
+  flex: 1;
+}
+
+.vehicle-doc-check strong {
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.vehicle-doc-check.complete {
+  border-color: #16a34a55;
+  background: #16a34a10;
+  color: #16a34a;
+}
+
+.vehicle-doc-check.missing {
+  color: var(--muted, #9ca3af);
+}
+
+.vehicle-doc-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin: 12px 0;
+}
+
+.vehicle-doc-form small {
+  color: var(--muted, #9ca3af);
+  font-weight: 400;
+  font-size: 0.78rem;
+}
+
+.vehicle-doc-complete {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border: 1px solid #d9770655;
+  background: #d9770610;
+  border-radius: 9px;
+  padding: 11px;
+  color: #d97706;
+  margin: 10px 0;
+}
+
+.vehicle-doc-complete p {
+  margin: 3px 0 0;
+  font-size: 0.86rem;
+  color: var(--muted, #9ca3af);
+}
+
+.vehicle-doc-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vehicle-doc-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border, #475569);
+  font-size: 0.88rem;
+}
+
+.vehicle-doc-list small {
+  width: 100%;
+  color: var(--muted, #9ca3af);
+  font-size: 0.78rem;
+}
+
+/* Responsive layout */
+
+@media (max-width: 700px) {
+  .vehicle-form-grid,
+  .vehicle-doc-form {
+    grid-template-columns: 1fr;
+  }
+
+  .vehicles-heading h2 {
+    font-size: 1.3rem;
+  }
+
+  .vehicle-doc-checklist {
+    grid-template-columns: 1fr;
+  }
+
+  .vehicle-doc-form button {
+    width: 100%;
+  }
+}
+
+/* Vehicle document cards follow the Driver Documents layout */
+.vehicle-document-group {
+  border: 1px solid var(--border, #475569);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 10px;
+  background: var(--surface, transparent);
+}
+
+.vehicle-document-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vehicle-document-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vehicle-document-current {
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #86efac;
+  background: #16a34a22;
+}
+
+.vehicle-document-info small {
+  color: var(--muted, #9ca3af);
+  font-size: 0.84rem;
+}
+
+.vehicle-document-status {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.vehicle-document-status.pending {
+  color: #fbbf24;
+}
+
+.vehicle-document-status.verified {
+  color: #22c55e;
+}
+
+.vehicle-document-status.rejected {
+  color: #f87171;
+}
+
+.vehicle-document-rejection {
+  color: #f87171 !important;
+}
+
+.vehicle-document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+}

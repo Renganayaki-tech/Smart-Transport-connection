@@ -335,6 +335,9 @@ def approve_driver_expense(*, owner, expense_id):
         expense_id=expense_id,
     )
 
+    if expense.claim_id:
+        raise ValidationError("This item belongs to a trip claim. Review the entire claim instead.")
+
     # 2. Record the review details.
     expense.status = Expense.Status.APPROVED
     expense.reviewed_by = owner
@@ -377,6 +380,9 @@ def reject_driver_expense(*, owner, expense_id, reason):
         expense_id=expense_id,
     )
 
+    if expense.claim_id:
+        raise ValidationError("This item belongs to a trip claim. Review the entire claim instead.")
+
     # 3. Record the review details.
     expense.status = Expense.Status.REJECTED
     expense.reviewed_by = owner
@@ -397,102 +403,6 @@ def reject_driver_expense(*, owner, expense_id, reason):
     )
 
     return expense
-
-@transaction.atomic
-def withdraw_driver_expense(*, driver_user, expense_id, reason):
-    """
-    Allow the original driver to withdraw their own pending expense.
-    """
-
-    # 1. Validate the user.
-    if not driver_user or not driver_user.is_authenticated:
-        raise ValidationError(
-            "Authentication is required to withdraw an expense."
-        )
-
-    # 2. Validate the withdrawal reason.
-    if not isinstance(reason, str) or not reason.strip():
-        raise ValidationError(
-            "A withdrawal reason is required."
-        )
-
-    # 3. Find the business ID before acquiring locks.
-    business_id = (
-        Expense.objects
-        .filter(id=expense_id)
-        .values_list("business_id", flat=True)
-        .first()
-    )
-
-    if business_id is None:
-        raise ValidationError("Expense not found.")
-
-    # 4. Lock the business first, following the existing
-    #    Business -> Expense lock order.
-    business = (
-        Business.objects
-        .select_for_update()
-        .filter(id=business_id)
-        .first()
-    )
-
-    if business is None:
-        raise ValidationError("Expense not found.")
-
-    # 5. Lock the expense.
-    expense = (
-        Expense.objects
-        .select_for_update()
-        .filter(
-            id=expense_id,
-            business=business,
-        )
-        .first()
-    )
-
-    if expense is None:
-        raise ValidationError("Expense not found.")
-
-    # 6. Only the original submitting driver can withdraw it.
-    if expense.submitted_by_id != driver_user.id:
-        raise ValidationError(
-            "You can withdraw only expenses submitted by you."
-        )
-
-    # 7. Only driver-paid expenses are eligible.
-    if expense.paid_by != Expense.PaidBy.DRIVER:
-        raise ValidationError(
-            "Only driver-paid expenses can be withdrawn by a driver."
-        )
-
-    # 8. Only pending expenses can be withdrawn.
-    if expense.status != Expense.Status.PENDING:
-        raise ValidationError(
-            "Only pending expenses can be withdrawn."
-        )
-
-    # 9. Update withdrawal details.
-    previous_status = expense.status
-
-    expense.status = Expense.Status.WITHDRAWN
-    expense.withdrawn_by = driver_user
-    expense.withdrawn_at = timezone.now()
-    expense.withdrawal_reason = reason.strip()
-
-    expense.save()
-
-    # 10. Record the withdrawal in the audit history.
-    ExpenseAuditLog.objects.create(
-        expense=expense,
-        action=ExpenseAuditLog.Action.WITHDRAWN,
-        performed_by=driver_user,
-        previous_status=previous_status,
-        new_status=Expense.Status.WITHDRAWN,
-        reason=reason.strip(),
-    )
-
-    return expense
-
 @transaction.atomic
 def cancel_owner_expense(*, owner, expense_id, reason):
     """
@@ -778,3 +688,66 @@ def get_total_approved_trip_expenses(*, trip):
     )
 
     return result["total"] or Decimal("0.00")
+
+@transaction.atomic
+def submit_driver_expense_claim(*, driver_user, trip_id, expense_date, payment_method, items, receipt=None):
+    """Create a single trip claim and its expense lines atomically."""
+    if not items:
+        raise ValidationError("A claim must contain at least one expense item.")
+    trip = Trip.objects.select_for_update().select_related("business").filter(id=trip_id).first()
+    if trip is None:
+        raise ValidationError("Trip not found.")
+    from .models import ExpenseClaim
+    claim = ExpenseClaim.objects.create(
+        business=trip.business, trip=trip, submitted_by=driver_user,
+        expense_date=expense_date, payment_method=payment_method,
+        status=ExpenseClaim.Status.PENDING,
+    )
+    created = []
+    for index, item in enumerate(items):
+        expense = submit_driver_expense(
+            driver_user=driver_user, trip_id=trip_id, category=item["category"],
+            amount=item["amount"], expense_date=expense_date,
+            description=item.get("description", ""), payment_method=payment_method,
+            receipt=receipt if index == 0 else None,
+        )
+        expense.claim = claim
+        expense.save(update_fields=["claim", "updated_at"])
+        created.append(expense)
+    return claim, created
+
+
+@transaction.atomic
+def review_driver_expense_claim(*, owner, claim_id, decision, reason=""):
+    """Owner approves/rejects all pending lines within one atomic claim review."""
+    from .models import ExpenseClaim
+    claim = (ExpenseClaim.objects.select_for_update().select_related("business")
+             .filter(id=claim_id, business__owner=owner, business__is_active=True).first())
+    if claim is None:
+        raise ValidationError("Claim not found or you do not have permission.")
+    if claim.status != ExpenseClaim.Status.PENDING:
+        raise ValidationError("Only pending claims can be reviewed.")
+    expenses = list(claim.items.select_for_update().filter(status=Expense.Status.PENDING).order_by("created_at"))
+    if not expenses:
+        raise ValidationError("This claim has no pending expense items.")
+    if decision == "reject" and not str(reason).strip():
+        raise ValidationError("A rejection reason is required.")
+    now = timezone.now()
+    for expense in expenses:
+        previous = expense.status
+        expense.status = Expense.Status.APPROVED if decision == "approve" else Expense.Status.REJECTED
+        expense.reviewed_by = owner
+        expense.reviewed_at = now
+        expense.rejection_reason = "" if decision == "approve" else str(reason).strip()
+        expense.save()
+        ExpenseAuditLog.objects.create(
+            expense=expense, action=(ExpenseAuditLog.Action.APPROVED if decision == "approve" else ExpenseAuditLog.Action.REJECTED),
+            performed_by=owner, previous_status=previous, new_status=expense.status,
+            reason=("Driver expense claim approved by business owner." if decision == "approve" else str(reason).strip()),
+        )
+    claim.status = ExpenseClaim.Status.APPROVED if decision == "approve" else ExpenseClaim.Status.REJECTED
+    claim.reviewed_by = owner
+    claim.reviewed_at = now
+    claim.rejection_reason = "" if decision == "approve" else str(reason).strip()
+    claim.save(update_fields=["status", "reviewed_by", "reviewed_at", "rejection_reason", "updated_at"])
+    return claim

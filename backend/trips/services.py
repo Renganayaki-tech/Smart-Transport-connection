@@ -8,6 +8,11 @@ from .models import Trip
 from vehicles.models import Vehicle
 from drivers.models import DriverProfile, DriverBusiness
 
+from .eligibility import (
+    get_active_vehicle_assignment,
+    validate_vehicle_for_business,
+)
+
 from financials.models import (
     Commission,
     DriverPayment,
@@ -68,13 +73,8 @@ def assign_trip(
     except Vehicle.DoesNotExist:
         raise ValidationError("Selected vehicle was not found.")
 
-    if vehicle.business_id != trip.business_id:
-        raise ValidationError(
-            "Selected vehicle does not belong to this business."
-        )
-
-    if not vehicle.is_active:
-        raise ValidationError("Selected vehicle is inactive.")
+    # Ownership and individual vehicle/driver eligibility are checked after
+    # the driver and active business association have been loaded.
 
     # 3. Lock and validate driver.
     try:
@@ -108,7 +108,15 @@ def assign_trip(
             "Driver does not have an active association with this business."
         )
 
-    # 5. Check vehicle scheduling conflicts.
+    # 5. Validate the selected vehicle only, including the driver's exact
+    # verified DL class and the vehicle's latest required documents.
+    validate_vehicle_for_business(vehicle, trip.business, driver)
+    # Active driver-business association plus vehicle ownership, verification,
+    # document, licence, and scheduling checks authorize assignment.
+    # No separate VehicleAssignment approval record is required for this trip.
+    vehicle_assignment = None
+
+    # 6. Check vehicle scheduling conflicts.
     vehicle_has_conflict = Trip.objects.filter(
         vehicle_id=vehicle.id,
         status__in=[Trip.Status.ASSIGNED, Trip.Status.IN_PROGRESS],
@@ -185,12 +193,14 @@ def assign_trip(
     # 9. Save the trip assignment.
     trip.vehicle = vehicle
     trip.driver = driver
+    trip.vehicle_assignment = vehicle_assignment
     trip.status = Trip.Status.ASSIGNED
 
     trip.save(
         update_fields=[
             "vehicle",
             "driver",
+            "vehicle_assignment",
             "status",
             "updated_at",
         ]
@@ -516,14 +526,8 @@ def transition_trip_status(owner, trip_id, new_status):
                 "Assigned vehicle was not found."
             )
 
-        if (
-            vehicle.business_id != trip.business_id
-            or not vehicle.is_active
-        ):
-            raise ValidationError(
-                "The assigned vehicle is inactive or does not belong "
-                "to this business."
-            )
+        if not vehicle.is_active:
+            raise ValidationError("The assigned vehicle is inactive.")
 
         # Lock the driver.
         try:
@@ -564,6 +568,8 @@ def transition_trip_status(owner, trip_id, new_status):
             raise ValidationError(
                 "Driver does not have an active association with this business."
             )
+
+        validate_vehicle_for_business(vehicle, trip.business, driver)
 
     # 3. Save the status transition.
     trip.status = new_status

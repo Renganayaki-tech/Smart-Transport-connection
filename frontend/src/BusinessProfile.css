@@ -1,0 +1,217 @@
+.business-profile-page {
+  width: 100%;
+  padding: 8px 0 24px;
+}
+
+.business-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.business-profile-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: rgba(249, 115, 22, 0.12);
+  color: #f97316;
+}
+
+.business-profile-header h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.business-profile-header p {
+  margin: 6px 0 0;
+  color: var(--text-secondary, #64748b);
+}
+
+.business-profile-refresh {
+  margin-left: auto;
+  border: 1px solid var(--border-color, #dbe2ea);
+  background: var(--card-bg, white);
+  color: var(--text-color, #334155);
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.business-profile-card {
+  background: var(--card-bg, white);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+  padding: 24px;
+}
+.business-profile-card {
+  color: #1e293b;
+}
+
+.business-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.business-profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.business-profile-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.business-profile-field label {
+  font-weight: 600;
+  font-size: 14px;
+  color: #334155;
+}
+
+.business-profile-field input,
+.business-profile-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #dbe2ea);
+  border-radius: 10px;
+  background: var(--input-bg, transparent);
+  color: var(--text-color, #1e293b);
+  font: inherit;
+  outline: none;
+}
+
+.business-profile-field input:focus,
+.business-profile-field textarea:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}
+
+.business-profile-field input,
+.business-profile-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #dbe2ea);
+  border-radius: 10px;
+  background: #192b3d;
+  color: #f1f5f9;
+  font: inherit;
+  outline: none;
+}
+
+.business-profile-field input::placeholder,
+.business-profile-field textarea::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+.business-profile-field textarea {
+  resize: vertical;
+}
+
+.business-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.business-profile-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 18px;
+  background: #f97316;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.business-profile-save:hover {
+  background: #ea580c;
+}
+
+.business-profile-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.business-profile-message {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.business-profile-message.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.business-profile-message.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.business-profile-loading {
+  padding: 40px;
+  text-align: center;
+}
+
+.business-profile-empty {
+  padding: 50px 20px;
+  text-align: center;
+  background: var(--card-bg, white);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+}
+
+.business-profile-empty svg {
+  color: #f97316;
+}
+
+.business-profile-empty h2 {
+  margin-top: 16px;
+}
+
+.business-profile-empty p {
+  color: var(--text-secondary, #64748b);
+}
+
+.business-profile-error {
+  color: #dc2626;
+}
+
+@media (max-width: 650px) {
+  .business-profile-card {
+    padding: 16px;
+  }
+
+  .business-profile-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .business-profile-field.full-width {
+    grid-column: auto;
+  }
+
+  .business-profile-actions {
+    justify-content: stretch;
+  }
+
+  .business-profile-save {
+    width: 100%;
+  }
+
+  .business-profile-header h2 {
+    font-size: 20px;
+  }
+}

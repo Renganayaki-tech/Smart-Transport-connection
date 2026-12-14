@@ -73,7 +73,7 @@ function getFriendlyError(data, fallback = 'Something went wrong. Please try aga
     rawText.includes('already registered') ||
     rawText.includes('unique')
   ) {
-    return 'An account with these details already exists. Please log in instead.'
+    return 'An account with these details already exists.'
   }
 
   if (rawText.includes('email')) {
@@ -209,6 +209,18 @@ export async function getDriverProfile(accessToken) {
 export async function getBusinesses(accessToken) {
   return authenticatedGet('/businesses/list/', accessToken)
 }
+// Update an existing business profile using PATCH.
+export async function updateBusiness(accessToken, businessId, payload) {
+  return apiRequest(`/businesses/${businessId}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  })
+}
 
 
 // Update an existing driver profile using PATCH.
@@ -258,6 +270,47 @@ export async function downloadDriverDocument(accessToken, documentId) {
   return response.blob()
 }
 
+// Download a vehicle document (Admin or authorized vehicle owner).
+export async function downloadVehicleDocument(accessToken, documentId) {
+  const response = await fetch(
+    `${API_BASE_URL}/vehicles/documents/${documentId}/download/`,
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    let errorData = {}
+
+    try {
+      errorData = await response.json()
+    } catch {
+      // Response may not contain JSON.
+    }
+
+    throw new Error(
+      getFriendlyError(errorData, 'Unable to download this vehicle document.')
+    )
+  }
+
+  return response.blob()
+}
+
+export async function verifyVehicleDocument(accessToken, documentId, payload) {
+  return apiRequest(`/vehicles/documents/${documentId}/verify/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  })
+}
+
 
 // Upload a driver document.
 export async function uploadDriverDocument(accessToken, formData) {
@@ -298,4 +351,125 @@ export async function getBusinessDirectory(accessToken, search = '') {
     `/businesses/directory/${query}`,
     accessToken
   )
+}
+
+// Main Admin: fetch driver profiles and their latest submitted documents.
+export async function getAdminDrivers(accessToken) {
+  return authenticatedGet('/drivers/admin/drivers/', accessToken)
+}
+
+// Main Admin: business vehicles grouped by business and owner.
+export async function getAdminBusinessVehicles(accessToken) {
+  return authenticatedGet('/vehicles/admin/business-vehicles/', accessToken)
+}
+
+export async function verifyDriverDocument(accessToken, documentId, payload) {
+  return apiRequest(`/drivers/documents/${documentId}/verify/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  })
+}
+
+
+// Get vehicles owned by the logged-in user.
+export async function getVehicles(accessToken) {
+  return authenticatedGet('/vehicles/list/', accessToken)
+}
+
+// Register a business-owned vehicle.
+export async function createVehicle(accessToken, payload) {
+  return authenticatedPost('/vehicles/create/', accessToken, payload)
+}
+
+// Deactivate a vehicle.
+export async function deactivateVehicle(accessToken, vehicleId) {
+  return apiRequest(`/vehicles/${vehicleId}/`, {
+    method: 'DELETE',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+}
+
+// Approve a pending driver-business association.
+export async function approveDriverAssociation(
+  associationId,
+  accessToken
+) {
+  return apiRequest(
+    `/drivers/business-associations/${associationId}/approve/`,
+    {
+      method: 'PATCH',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  )
+}
+
+// Deactivate a driver-business association.
+export async function deactivateDriverAssociation(
+  associationId,
+  accessToken,
+  reason
+) {
+  return apiRequest(
+    `/drivers/business-associations/${associationId}/deactivate/`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        status_reason: reason,
+      }),
+    }
+  )
+}
+
+// Search verified drivers available for business hiring.
+export async function getVerifiedDriverDirectory(accessToken, search = '') {
+  const query = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ''
+  return authenticatedGet(`/drivers/verified-directory/${query}`, accessToken)
+}
+
+// Business owner sends a hiring invitation tied to a business-owned vehicle.
+export async function inviteDriverToBusiness(businessId, driverId, accessToken) {
+  return authenticatedPost('/drivers/business-associations/', accessToken, {
+    business: businessId,
+    driver: driverId,
+  })
+}
+
+export async function rejectDriverAssociation(associationId, accessToken, reason) {
+  return apiRequest(`/drivers/business-associations/${associationId}/reject/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ status_reason: reason }),
+  })
+}
+
+export async function respondToHiringInvitation(associationId, accessToken, action, reason = '') {
+  return apiRequest(`/drivers/business-associations/${associationId}/invitation-response/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ action, status_reason: reason }),
+  })
 }

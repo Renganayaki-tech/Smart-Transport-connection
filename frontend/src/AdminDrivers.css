@@ -1,0 +1,1053 @@
+/* Admin Driver Verification: accessible contrast and consistent controls */
+.admin-drivers-page{padding:8px 0 30px;color:#e8eef8}
+.admin-drivers-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:22px}
+.admin-drivers-heading h2{margin:0;font-size:clamp(24px,2vw,30px);font-weight:750;color:#f4f7fc;letter-spacing:-.02em}
+.admin-drivers-heading p{margin:7px 0 0;color:#b9c8dc;font-size:15px}
+.admin-refresh-button,.admin-doc-view,.admin-doc-download,.admin-review-button{border:1px solid #d2dbe8;background:#fff;color:#203047;border-radius:10px;padding:10px 13px;display:inline-flex;gap:8px;align-items:center;justify-content:center;cursor:pointer;font-weight:600;transition:background .15s,transform .15s,border-color .15s;white-space:nowrap}
+.admin-refresh-button:hover,.admin-doc-view:hover,.admin-doc-download:hover{background:#edf3ff;border-color:#9fb6e5}
+.admin-review-button{background:#315ecb;border-color:#315ecb;color:#fff}
+.admin-review-button:hover{background:#244eae}
+.admin-review-button:disabled,.admin-refresh-button:disabled{opacity:.6;cursor:not-allowed}
+.admin-summary-card{background:linear-gradient(135deg,#f1f6ff,#ffffff);border:1px solid #d7e4fa;border-radius:16px;padding:20px 24px;margin-bottom:20px;display:flex;align-items:center;gap:14px;box-shadow:0 6px 20px rgba(4,15,35,.12)}
+.admin-summary-card strong{font-size:32px;line-height:1;color:#315ecb}
+.admin-summary-card span{color:#344660;font-size:16px;font-weight:600}
+.admin-error-message{background:#fff0f0;color:#9e2525;border:1px solid #ffcaca;padding:13px 15px;border-radius:10px;margin:14px 0;font-weight:600}
+.admin-loading,.admin-empty{color:#c2cfe0;padding:18px 8px}
+.admin-driver-list{display:grid;gap:18px}
+.admin-driver-card{border:1px solid #dce4f0;background:#f9fbff;color:#25344b;border-radius:17px;padding:20px 22px;box-shadow:0 8px 24px rgba(0,0,0,.13)}
+.admin-driver-info{display:flex;align-items:center;gap:14px;padding-bottom:17px;border-bottom:1px solid #e2e9f3}
+.admin-driver-avatar{flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;background:#e4edff;color:#2857bd;border-radius:50%;font-size:18px;font-weight:800}
+.admin-driver-details{min-width:0}
+.admin-driver-info h3{margin:0 0 5px;font-size:18px;font-weight:750;color:#1e2d43}
+.admin-driver-info p,.admin-driver-info small{margin:0;color:#52647d;font-size:13px;line-height:1.6}
+.admin-driver-status{margin-left:auto;border-radius:30px;padding:7px 11px;font-size:12px;font-weight:750;white-space:nowrap}
+.admin-driver-status.ready{background:#e1f5e9;color:#17643c}
+.admin-driver-status.pending{background:#fff0d5;color:#865500}
+.admin-document-list{margin-top:4px}
+.admin-document-row{display:grid;grid-template-columns:minmax(220px,1fr) auto auto;align-items:center;gap:14px;padding:16px 2px;border-bottom:1px solid #e5ebf3}
+.admin-document-row:last-child{border-bottom:0;padding-bottom:2px}
+.admin-document-title{display:flex;align-items:center;gap:11px;min-width:0;color:#536c91}
+.admin-document-title strong,.admin-document-title small{display:block;overflow-wrap:anywhere}
+.admin-document-title strong{font-size:14px;font-weight:750;color:#263850}
+.admin-document-title small{font-size:12px;color:#657792;margin-top:4px}
+.admin-doc-status{font-size:11px;font-weight:800;border-radius:20px;padding:6px 9px;letter-spacing:.025em;white-space:nowrap}
+.admin-doc-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 20px;
+  padding: 6px 9px;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+/* Pending */
+.admin-doc-status.pending {
+  background: #fff0d4;
+  color: #925600;
+  border: 1px solid #f5d59b;
+}
+
+/* Verified */
+.admin-doc-status.verified {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #a7e8bd;
+}
+
+/* Rejected */
+.admin-doc-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+.admin-document-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.admin-document-actions button{font-size:13px;padding:9px 11px}
+.admin-rejection-reason{grid-column:1/-1;color:#9b2525;background:#fff1f1;border:1px solid #ffd9d9;padding:9px 11px;border-radius:8px}
+.admin-note{font-size:12px;color:#aebfd4;margin-top:18px;line-height:1.5}
+@media(max-width:900px){.admin-document-row{grid-template-columns:1fr auto}.admin-document-actions{grid-column:1/-1;justify-content:flex-start}.admin-driver-card{padding:16px}}
+@media(max-width:600px){.admin-drivers-heading{align-items:flex-start;flex-direction:column}.admin-driver-info{align-items:flex-start;flex-wrap:wrap}.admin-driver-status{margin-left:0}.admin-document-row{grid-template-columns:1fr;align-items:start}.admin-doc-status{justify-self:start}.admin-document-actions{grid-column:auto;justify-content:flex-start}.admin-document-actions button{flex:1}}
+/* Inline document review modal — improved responsive layout */
+
+.admin-review-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(5, 12, 24, 0.78);
+  backdrop-filter: blur(5px);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.admin-review-modal {
+  width: min(1000px, 95vw);
+  max-height: 92vh;
+  max-height: 92dvh;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  background: #f8faff;
+  color: #1d2c42;
+
+  border-radius: 16px;
+  border: 1px solid #d6e0ef;
+
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+/* Modal header */
+.admin-review-modal-header {
+  flex-shrink: 0;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+
+  padding: 18px 22px;
+
+  border-bottom: 1px solid #e1e8f2;
+  background: #fff;
+}
+
+.admin-review-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #315ecb;
+}
+
+.admin-review-modal-header h2 {
+  margin: 5px 0;
+  font-size: 22px;
+  color: #1e2d43;
+}
+
+.admin-review-modal-header p {
+  margin: 0;
+  color: #62738b;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.admin-modal-close {
+  flex-shrink: 0;
+
+  border: 0;
+  background: #eef2f8;
+  color: #33445b;
+
+  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+
+  display: grid;
+  place-items: center;
+
+  cursor: pointer;
+}
+
+/* Document preview */
+.admin-review-preview {
+  flex: 1 1 auto;
+
+  height: 50vh;
+  min-height: 260px;
+  max-height: 600px;
+
+  margin: 16px 20px;
+
+  background: #e8edf5;
+  border: 1px solid #d6dfeb;
+  border-radius: 12px;
+
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-review-preview iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: white;
+}
+
+.admin-review-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.admin-preview-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  color: #52647d;
+  text-align: center;
+  padding: 24px;
+}
+
+.admin-preview-state p {
+  margin: 0;
+}
+
+/* Document information */
+.admin-review-meta {
+  flex-shrink: 0;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  padding: 0 22px 14px;
+
+  color: #43556d;
+  font-size: 13px;
+}
+
+/* Decision section */
+.admin-review-decision {
+  flex-shrink: 0;
+
+  padding: 16px 20px;
+
+  border-top: 1px solid #e1e8f2;
+  background: #fff;
+}
+
+/* Approve / reject buttons */
+.admin-decision-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-approve-choice,
+.admin-reject-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 11px 15px;
+
+  border: 1px solid;
+  border-radius: 10px;
+
+  font-weight: 700;
+  cursor: pointer;
+
+  background: white;
+}
+
+.admin-approve-choice {
+  border-color: #a8d8bc;
+  color: #17643c;
+}
+
+.admin-approve-choice.selected {
+  background: #e1f5e9;
+  box-shadow: 0 0 0 2px #5aaf7a inset;
+}
+
+.admin-reject-choice {
+  border-color: #f0b7b7;
+  color: #9b2525;
+}
+
+.admin-reject-choice.selected {
+  background: #ffe5e5;
+  box-shadow: 0 0 0 2px #d66 inset;
+}
+
+/* Rejection reason */
+.admin-rejection-field,
+.admin-licence-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  margin-top: 14px;
+
+  color: #293b54;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.admin-rejection-field span,
+.admin-licence-fields span {
+  color: #c22;
+}
+
+.admin-rejection-field textarea,
+.admin-licence-fields input {
+  width: 100%;
+  box-sizing: border-box;
+
+  border: 1px solid #cbd6e5;
+  border-radius: 9px;
+
+  padding: 10px 12px;
+
+  font: inherit;
+  color: #24364d;
+  background: #fff;
+
+  outline: none;
+}
+
+.admin-rejection-field textarea:focus,
+.admin-licence-fields input:focus {
+  border-color: #315ecb;
+  box-shadow: 0 0 0 3px rgba(49, 94, 203, 0.12);
+}
+
+.admin-licence-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.admin-licence-fields small {
+  font-weight: 400;
+  color: #697c94;
+}
+
+/* Modal action footer */
+.admin-review-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+
+  margin-top: 16px;
+}
+
+.admin-review-cancel,
+.admin-review-submit {
+  border-radius: 9px;
+  padding: 10px 15px;
+
+  font-weight: 700;
+  cursor: pointer;
+
+  border: 1px solid #cbd6e5;
+}
+
+.admin-review-cancel {
+  background: #fff;
+  color: #35475f;
+}
+
+.admin-review-submit {
+  background: #315ecb;
+  color: #fff;
+  border-color: #315ecb;
+}
+
+.admin-review-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-review-final-status {
+  padding: 16px 20px;
+  color: #41546c;
+  background: #fff;
+  border-top: 1px solid #e2e9f3;
+}
+
+/* Tablet and mobile */
+@media (max-width: 650px) {
+  .admin-review-overlay {
+    padding: 8px;
+  }
+
+  .admin-review-modal {
+    width: 100%;
+    max-height: 96vh;
+    max-height: 96dvh;
+    border-radius: 12px;
+  }
+
+  .admin-review-modal-header {
+    padding: 14px;
+  }
+
+  .admin-review-modal-header h2 {
+    font-size: 18px;
+  }
+
+  .admin-review-preview {
+    height: 40vh;
+    min-height: 200px;
+    max-height: none;
+    margin: 10px;
+  }
+
+  .admin-review-meta {
+    padding: 0 14px 12px;
+  }
+
+  .admin-review-decision {
+    padding: 12px;
+  }
+
+  .admin-licence-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-review-footer {
+    flex-direction: column-reverse;
+  }
+
+  .admin-review-footer button {
+    width: 100%;
+  }
+}
+
+
+/* ==========================================
+   ADMIN DOCUMENT REVIEW MODAL - RESPONSIVE FIX
+   ========================================== */
+
+/* Make modal overlay appear above EVERYTHING,
+   including the Admin sidebar */
+.admin-review-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 999999 !important;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+  background: rgba(5, 12, 24, 0.82);
+  backdrop-filter: blur(5px);
+
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* Responsive modal */
+.admin-review-modal {
+  position: relative;
+  z-index: 1000000;
+
+  width: 100%;
+  max-width: 1100px;
+
+  height: auto;
+  max-height: calc(100dvh - 32px);
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  background: #f8faff;
+  color: #1d2c42;
+
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+}
+
+/* Modal heading */
+.admin-review-modal-header {
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  padding: 18px 22px;
+
+  background: #ffffff;
+  border-bottom: 1px solid #e1e8f2;
+}
+
+/* PDF preview container */
+.admin-review-preview {
+  flex: 1;
+  min-height: 0;
+
+  height: 55vh;
+  max-height: 600px;
+
+  margin: 16px 20px;
+
+  overflow: hidden;
+
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+
+  background: #e8edf5;
+  border: 1px solid #d6dfeb;
+  border-radius: 12px;
+}
+
+/* Embedded document */
+.admin-review-preview iframe {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  border: 0;
+  margin: 0;
+
+  background: #ffffff;
+}
+
+/* Images */
+.admin-review-preview img {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+}
+
+/* Document information */
+.admin-review-meta {
+  flex-shrink: 0;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+
+  padding: 0 22px 16px;
+}
+
+/* Decision section */
+.admin-review-decision {
+  flex-shrink: 0;
+
+  padding: 16px 20px;
+
+  background: #ffffff;
+  border-top: 1px solid #e1e8f2;
+
+  overflow-y: auto;
+  max-height: 35vh;
+}
+
+/* Decision buttons */
+.admin-decision-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-approve-choice,
+.admin-reject-choice {
+  min-height: 46px;
+  padding: 11px 16px;
+}
+
+/* Bottom actions */
+.admin-review-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+
+  margin-top: 16px;
+}
+
+.admin-review-cancel,
+.admin-review-submit {
+  min-height: 44px;
+}
+
+/* ==========================================
+   TABLET
+   ========================================== */
+
+@media (max-width: 900px) {
+  .admin-review-overlay {
+    padding: 12px;
+  }
+
+  .admin-review-modal {
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .admin-review-preview {
+    height: 50vh;
+    max-height: none;
+    margin: 12px;
+  }
+
+  .admin-review-modal-header {
+    padding: 16px;
+  }
+
+  .admin-review-meta {
+    padding: 0 16px 14px;
+  }
+
+  .admin-review-decision {
+    padding: 14px;
+  }
+}
+
+/* ==========================================
+   MOBILE
+   ========================================== */
+
+@media (max-width: 600px) {
+  .admin-review-overlay {
+    align-items: center;
+    justify-content: center;
+
+    padding: 8px;
+  }
+
+  .admin-review-modal {
+    width: 100%;
+    max-width: 100%;
+
+    max-height: calc(100dvh - 16px);
+    border-radius: 12px;
+  }
+
+  .admin-review-modal-header {
+    padding: 12px 14px;
+  }
+
+  .admin-review-modal-header h2 {
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .admin-review-modal-header p {
+    font-size: 12px;
+    word-break: break-word;
+  }
+
+  .admin-review-preview {
+    flex: none;
+
+    width: auto;
+    height: 45dvh;
+    min-height: 220px;
+    max-height: 420px;
+
+    margin: 10px;
+  }
+
+  .admin-review-preview iframe {
+    width: 100%;
+    height: 100%;
+  }
+
+  .admin-review-meta {
+    padding: 0 12px 12px;
+    font-size: 12px;
+  }
+
+  .admin-review-decision {
+    padding: 12px;
+
+    max-height: 38dvh;
+  }
+
+  .admin-decision-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-approve-choice,
+  .admin-reject-choice {
+    width: 100%;
+    box-sizing: border-box;
+
+    justify-content: center;
+    font-size: 14px;
+    padding: 10px 8px;
+  }
+
+  .admin-review-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .admin-review-cancel,
+  .admin-review-submit {
+    width: 100%;
+    padding: 11px 8px;
+    font-size: 14px;
+  }
+
+  .admin-rejection-field textarea {
+    min-height: 90px;
+  }
+
+  .admin-licence-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Small phones */
+@media (max-width: 380px) {
+  .admin-decision-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-review-modal-header h2 {
+    font-size: 16px;
+  }
+
+  .admin-review-preview {
+    height: 40dvh;
+    min-height: 180px;
+  }
+}
+/* Document review: external tab workflow */
+.admin-review-preview-message {
+  margin: 18px 22px;
+  min-height: 150px;
+  border: 1px dashed #cbd6e5;
+  border-radius: 12px;
+  background: #eef3fb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 22px;
+  text-align: center;
+  color: #52647d;
+}
+
+.admin-review-preview-message p {
+  margin: 0;
+  max-width: 480px;
+  line-height: 1.6;
+}
+
+.admin-review-preview-message button {
+  margin-top: 4px;
+}
+
+@media (max-width: 650px) {
+  .admin-review-preview-message {
+    margin: 12px;
+    padding: 18px;
+  }
+}
+/* Admin verification section tabs */
+.admin-verification-tabs {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+  border-bottom: 1px solid #dce3ec;
+}
+
+.admin-verification-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-verification-tabs button.active {
+  color: #f28c28;
+  border-bottom-color: #f28c28;
+}
+
+.admin-verification-tabs button span {
+  background: #fff0dc;
+  color: #a65c00;
+  border-radius: 20px;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+/* Independent vehicle cards */
+.admin-vehicle-list {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-vehicle-card {
+  background: #fff;
+  border: 1px solid #e0e7ef;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.admin-vehicle-card-header h3 {
+  margin: 0;
+  font-size: 22px;
+  color: #18334f;
+}
+
+.admin-vehicle-card-header p {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.admin-vehicle-owner-info {
+  margin-top: 16px;
+  padding: 14px;
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.admin-vehicle-owner-info p {
+  margin: 6px 0;
+  color: #475569;
+}
+
+.admin-vehicle-doc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.admin-vehicle-doc-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.admin-vehicle-documents {
+  margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+  .admin-verification-tabs {
+    overflow-x: auto;
+  }
+
+  .admin-verification-tabs button {
+    white-space: nowrap;
+    padding: 12px;
+  }
+
+  .admin-vehicle-card {
+    padding: 15px;
+  }
+
+  .admin-vehicle-doc-summary {
+    flex-direction: column;
+  }
+}
+
+.admin-search-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 20px;
+  width: 100%;
+}
+
+.admin-search-container input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid #d6e0ec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 15px;
+  outline: none;
+}
+
+.admin-search-container input:focus {
+  border-color: #f28c28;
+  box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.12);
+}
+
+.admin-search-container input::placeholder {
+  color: #94a3b8;
+}
+
+.admin-search-clear {
+  border: 1px solid #d6e0ec;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 11px 16px;
+  color: #475569;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-search-clear:hover {
+  background: #f1f5f9;
+}
+
+.admin-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.admin-filter-btn {
+  padding: 6px 12px;
+  border: 1px solid #d6e0ec;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-filter-btn:hover {
+  background: #f1f5f9;
+}
+
+.admin-filter-btn.active {
+  background: #183b60;
+  color: #ffffff;
+  border-color: #183b60;
+}
+
+.admin-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+  padding: 16px 20px;
+  background: #ffffff;
+  border: 1px solid #d6e0ec;
+  border-radius: 12px;
+}
+
+.admin-pagination-info {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.admin-pagination-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-pagination-buttons button {
+  padding: 8px 14px;
+  border: 1px solid #d6e0ec;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #183b60;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-pagination-buttons button:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.admin-pagination-buttons button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-page-number {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .admin-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-pagination-buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+.admin-review-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-review-button:hover {
+  background: #dbeafe;
+}
+
+.admin-review-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* Grouped business-owned vehicle verification queue */
+.admin-business-vehicle-groups { display: grid; gap: 16px; }
+.admin-business-group-card { overflow: hidden; border: 1px solid var(--border-color, #334155); border-radius: 16px; background: var(--card-bg, #fff); color: var(--text-color, #1e293b); }
+.admin-business-group-header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px; border: 0; text-align: left; background: transparent; color: inherit; cursor: pointer; }
+.admin-business-group-header h3 { margin: 0 0 6px; font-size: 19px; }
+.admin-business-group-header p, .admin-business-group-header small { margin: 4px 0; color: var(--text-secondary, #64748b); }
+.admin-business-group-counts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.admin-business-group-counts span { border-radius: 999px; background: #e2e8f0; color: #334155; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+.admin-business-group-counts span.pending { background: #fef3c7; color: #92400e; }
+.admin-business-group-counts span.clear { background: #dcfce7; color: #166534; }
+.admin-business-group-counts strong { font-size: 22px; color: #f97316; }
+.admin-business-vehicle-expanded { padding: 0 20px 20px; border-top: 1px solid var(--border-color, #e2e8f0); }
+.admin-business-owner-details { padding: 14px 0; color: var(--text-secondary, #64748b); }
+.admin-business-owner-details p { margin: 5px 0; }
+.admin-business-vehicle-item { margin-top: 14px; padding: 16px; border: 1px solid var(--border-color, #dbe2ea); border-radius: 12px; }
+.admin-business-vehicle-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.admin-business-vehicle-title h4 { margin: 0; font-size: 17px; }
+.admin-business-vehicle-title small { display: block; margin-top: 5px; color: var(--text-secondary, #64748b); }
+.admin-business-vehicle-docs { display: grid; gap: 10px; margin-top: 12px; }
+.admin-business-vehicle-reason { padding: 10px; border-radius: 8px; background: #fff7ed; color: #9a3412; }
+@media (max-width: 700px) { .admin-business-group-header { align-items: flex-start; flex-direction: column; } .admin-business-group-counts { justify-content: flex-start; } .admin-business-vehicle-title { align-items: flex-start; flex-direction: column; } }

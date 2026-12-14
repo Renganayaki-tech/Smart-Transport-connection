@@ -19,10 +19,11 @@ from .serializers import (
     ExpenseSerializer,
     ExpenseListQuerySerializer,
     ExpenseRejectSerializer,
-    ExpenseWithdrawSerializer,
     ExpenseCancelSerializer,
     ExpenseReimbursementCreateSerializer,
     ExpenseReimbursementSerializer,
+    DriverExpenseClaimCreateSerializer,
+    ExpenseClaimSerializer,
 )
 from .services import (
     create_owner_expense,
@@ -30,9 +31,10 @@ from .services import (
     reject_driver_expense,
     approve_driver_expense,
     get_expense_for_receipt_download,
-    withdraw_driver_expense,
     cancel_owner_expense,
-    record_expense_reimbursement
+    record_expense_reimbursement,
+    submit_driver_expense_claim,
+    review_driver_expense_claim,
 )
 
 from django.http import FileResponse
@@ -209,30 +211,6 @@ class DriverExpenseSubmitView(APIView):
             status=status.HTTP_201_CREATED,
         )
 
-class DriverExpenseWithdrawView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request, expense_id):
-        serializer = ExpenseWithdrawSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        try:
-            expense = withdraw_driver_expense(
-                driver_user=request.user,
-                expense_id=expense_id,
-                reason=serializer.validated_data["reason"],
-            )
-        except DjangoValidationError as exc:
-            raise DRFValidationError(
-                getattr(exc, "message_dict", None) or exc.messages
-            )
-
-        response_serializer = ExpenseSerializer(expense)
-
-        return Response(
-            response_serializer.data,
-            status=status.HTTP_200_OK,
-        )
 
 class OwnerExpenseCancelView(APIView):
     permission_classes = [IsAuthenticated]
@@ -408,3 +386,76 @@ class ExpenseReceiptDownloadView(APIView):
         response["X-Content-Type-Options"] = "nosniff"
 
         return response
+
+
+class DriverExpenseListView(APIView):
+    """Return only expenses submitted by the authenticated driver."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        expenses = (
+            Expense.objects.filter(submitted_by=request.user)
+            .select_related("business", "trip", "submitted_by", "reviewed_by")
+            .order_by("-expense_date", "-created_at")
+        )
+        serializer = ExpenseSerializer(expenses, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class DriverExpenseClaimSubmitView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
+
+    def post(self, request):
+        serializer = DriverExpenseClaimCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            claim, expenses = submit_driver_expense_claim(
+                driver_user=request.user, trip_id=data["trip"],
+                expense_date=data["expense_date"], payment_method=data["payment_method"],
+                items=data["items"], receipt=data.get("receipt"),
+            )
+        except DjangoValidationError as exc:
+            raise DRFValidationError(getattr(exc, "message_dict", None) or exc.messages)
+        return Response(ExpenseClaimSerializer(claim).data, status=status.HTTP_201_CREATED)
+
+
+class DriverExpenseClaimListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from .models import ExpenseClaim
+        claims = (ExpenseClaim.objects.filter(submitted_by=request.user)
+                  .select_related("business", "trip", "submitted_by", "reviewed_by")
+                  .prefetch_related("items", "items__reimbursements")
+                  .order_by("-created_at"))
+        return Response(ExpenseClaimSerializer(claims, many=True).data, status=status.HTTP_200_OK)
+
+
+class OwnerExpenseClaimListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from .models import ExpenseClaim
+        claims = (ExpenseClaim.objects.filter(business__owner=request.user)
+                  .select_related("business", "trip", "submitted_by", "reviewed_by")
+                  .prefetch_related("items", "items__reimbursements")
+                  .order_by("-created_at"))
+        return Response(ExpenseClaimSerializer(claims, many=True).data, status=status.HTTP_200_OK)
+
+
+class OwnerExpenseClaimReviewView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, claim_id, decision):
+        if decision not in ("approve", "reject"):
+            raise DRFValidationError({"decision": "Choose approve or reject."})
+        reason = request.data.get("rejection_reason", "")
+        try:
+            claim = review_driver_expense_claim(owner=request.user, claim_id=claim_id,
+                                               decision=decision, reason=reason)
+        except DjangoValidationError as exc:
+            raise DRFValidationError(getattr(exc, "message_dict", None) or exc.messages)
+        return Response(ExpenseClaimSerializer(claim).data, status=status.HTTP_200_OK)

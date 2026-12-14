@@ -6,12 +6,21 @@ from .views import (
     OwnerExpenseRejectView,
     OwnerExpenseApproveView,
     ExpenseReceiptDownloadView,
-    DriverExpenseWithdrawView,
     OwnerExpenseCancelView,
     OwnerExpenseReimbursementView,
+    DriverExpenseListView,
+    DriverExpenseClaimSubmitView,
+    DriverExpenseClaimListView,
+    OwnerExpenseClaimListView,
+    OwnerExpenseClaimReviewView,
 )
 
 urlpatterns = [
+    path("driver-my-claims/", DriverExpenseClaimListView.as_view(), name="driver-expense-claims"),
+    path("driver-submit-claim/", DriverExpenseClaimSubmitView.as_view(), name="driver-expense-claim-submit"),
+    path("claims/", OwnerExpenseClaimListView.as_view(), name="owner-expense-claims"),
+    path("claims/<uuid:claim_id>/<str:decision>/", OwnerExpenseClaimReviewView.as_view(), name="owner-expense-claim-review"),
+    path("driver-my-expenses/", DriverExpenseListView.as_view(), name="driver-expense-list"),
     path(
         "",
         OwnerExpenseCreateView.as_view(),
@@ -46,12 +55,6 @@ urlpatterns = [
         "<uuid:expense_id>/receipt/",
         ExpenseReceiptDownloadView.as_view(),
         name="expense-receipt-download",
-    ),
-    
-    path(
-    "<uuid:expense_id>/withdraw/",
-    DriverExpenseWithdrawView.as_view(),
-    name="driver-expense-withdraw",
     ),
     
     path(

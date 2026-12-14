@@ -24,6 +24,9 @@ from .serializers import (
     DriverBusinessCreateSerializer,
     DriverBusinessReadSerializer,
 )
+from vehicles.models import Vehicle
+from businesses.models import Business
+from vehicles.serializers import VehicleDocumentSerializer
 
 
 class DriverProfileView(APIView):
@@ -299,6 +302,9 @@ class DriverBusinessApproveView(APIView):
                 business__owner=request.user,
             )
 
+            if association.initiated_by != DriverBusiness.InitiatedBy.DRIVER:
+                return Response({"detail": "Business-owner hiring invitations must be accepted by the invited driver."}, status=status.HTTP_400_BAD_REQUEST)
+
             if association.status != DriverBusiness.AssociationStatus.PENDING:
                 return Response(
                     {
@@ -428,3 +434,143 @@ class DriverBusinessDeactivateView(APIView):
             response_serializer.data,
             status=status.HTTP_200_OK,
         )
+
+class VerifiedDriverDirectoryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # Only active drivers whose latest required documents are verified.
+        if not Business.objects.filter(owner=request.user, is_active=True).exists():
+            return Response({"detail": "Only active business owners can search the verified driver directory."}, status=status.HTTP_403_FORBIDDEN)
+        profiles = DriverProfile.objects.filter(is_active=True).select_related("user")
+        results = []
+        for profile in profiles:
+            if profile.is_registration_ready:
+                results.append({"id": str(profile.id), "full_name": profile.full_name})
+        search = request.query_params.get("search", "").strip().lower()
+        if search:
+            results = [item for item in results if search in item["full_name"].lower()]
+        return Response(results, status=status.HTTP_200_OK)
+
+
+class DriverBusinessRejectView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, association_id):
+        reason = request.data.get("status_reason")
+        if not isinstance(reason, str) or not reason.strip():
+            return Response({"status_reason": "Please provide a rejection reason."}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            association = get_object_or_404(
+                DriverBusiness.objects.select_for_update(),
+                id=association_id,
+                business__owner=request.user,
+            )
+            if association.status != DriverBusiness.AssociationStatus.PENDING:
+                return Response({"detail": "Only pending associations can be rejected."}, status=status.HTTP_400_BAD_REQUEST)
+            if association.initiated_by != DriverBusiness.InitiatedBy.DRIVER:
+                return Response({"detail": "Only driver-initiated requests can be rejected here."}, status=status.HTTP_400_BAD_REQUEST)
+            association.status = DriverBusiness.AssociationStatus.REJECTED
+            association.status_reason = reason.strip()
+            association.save()
+        return Response(DriverBusinessReadSerializer(association).data, status=status.HTTP_200_OK)
+
+
+class DriverHiringInvitationResponseView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, association_id):
+        action = request.data.get("action")
+        reason = request.data.get("status_reason", "")
+        if action not in ("ACCEPT", "REJECT"):
+            return Response({"action": "Use ACCEPT or REJECT."}, status=status.HTTP_400_BAD_REQUEST)
+        if action == "REJECT" and (not isinstance(reason, str) or not reason.strip()):
+            return Response({"status_reason": "Please provide a rejection reason."}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            association = get_object_or_404(
+                DriverBusiness.objects.select_for_update(),
+                id=association_id,
+                driver__user=request.user,
+                initiated_by=DriverBusiness.InitiatedBy.BUSINESS_OWNER,
+            )
+            if association.status != DriverBusiness.AssociationStatus.PENDING:
+                return Response({"detail": "This invitation is no longer pending."}, status=status.HTTP_400_BAD_REQUEST)
+            if action == "REJECT":
+                association.status = DriverBusiness.AssociationStatus.REJECTED
+                association.status_reason = reason.strip()
+            else:
+                if not association.driver.is_registration_ready:
+                    return Response({"detail": "Your driver documents must remain verified to accept this invitation."}, status=status.HTTP_400_BAD_REQUEST)
+                association.status = DriverBusiness.AssociationStatus.ACTIVE
+                association.join_date = timezone.localdate()
+                association.approved_by = association.business.owner
+                association.approved_at = timezone.now()
+                association.status_reason = ""
+            association.save()
+        return Response(DriverBusinessReadSerializer(association).data, status=status.HTTP_200_OK)
+
+
+class AdminDriverListView(APIView):
+    """Return driver profiles, driver documents, vehicles and vehicle documents for staff review."""
+
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
+    def get(self, request):
+        profiles = (
+            DriverProfile.objects
+            .select_related("user")
+            .prefetch_related("documents", "owned_vehicles__documents")
+            .order_by("created_at")
+        )
+
+        result = []
+
+        for profile in profiles:
+            documents = profile.documents.all().order_by(
+                "-uploaded_at", "-pk"
+            )
+
+            vehicles = profile.owned_vehicles.all().order_by(
+                "-created_at"
+            )
+
+            vehicle_data = []
+
+            for vehicle in vehicles:
+                vehicle_documents = vehicle.documents.all().order_by(
+                    "-uploaded_at", "-pk"
+                )
+
+                vehicle_data.append({
+                    "id": str(vehicle.id),
+                    "vehicle_number": vehicle.vehicle_number,
+                    "vehicle_type": vehicle.vehicle_type,
+                    "verification_status": vehicle.verification_status,
+                    "load_capacity_tonnes": vehicle.load_capacity_tonnes,
+                    "permit_type": vehicle.permit_type,
+                    "documents": VehicleDocumentSerializer(
+                        vehicle_documents,
+                        many=True
+                    ).data,
+                })
+
+            result.append({
+                "id": str(profile.id),
+                "full_name": profile.full_name,
+                "phone_number": profile.user.phone_number,
+                "email": profile.user.email,
+                "is_active": profile.is_active,
+                "is_registration_ready": profile.is_registration_ready,
+                "created_at": profile.created_at,
+
+                # Driver documents
+                "documents": DriverDocumentSerializer(
+                    documents,
+                    many=True
+                ).data,
+
+                # Driver-owned vehicles and their documents
+                "vehicles": vehicle_data,
+            })
+
+        return Response(result, status=status.HTTP_200_OK)

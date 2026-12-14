@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -8,7 +9,7 @@ from rest_framework.test import APIRequestFactory, APIClient
 from rest_framework import status
 
 from businesses.models import Business
-from vehicles.models import Vehicle
+from vehicles.models import Vehicle, VehicleDocument, VehicleAssignment
 from drivers.models import (
     DriverProfile,
     DriverDocument,
@@ -543,12 +544,10 @@ class TripAssignmentAPITests(TestCase):
             password="TestPassword123!"
         )
 
-        self.staff_user = User.objects.create_user(
-            phone_number="+919333333333",
-            password="TestPassword123!"
+        self.staff_user = User.objects.create_superuser(
+        phone_number="+919333333333",
+        password="TestPassword123!",
         )
-        self.staff_user.is_staff = True
-        self.staff_user.save(update_fields=["is_staff"])
 
         self.business = Business.objects.create(
             owner=self.owner,
@@ -577,13 +576,52 @@ class TripAssignmentAPITests(TestCase):
         self.client.force_authenticate(user=self.owner)
 
     def create_vehicle(self, business, vehicle_number):
-        return Vehicle.objects.create(
+        now = timezone.now()
+
+        vehicle = Vehicle.objects.create(
             business=business,
             vehicle_number=vehicle_number,
             vehicle_type="LORRY",
             load_capacity_tonnes="16.00",
-            permit_type="STATE"
+            permit_type="STATE",
+            required_licence_class="TEST_CLASS",
         )
+
+        documents = [
+            (
+                VehicleDocument.DocumentType.RC,
+                None,
+            ),
+            (
+                VehicleDocument.DocumentType.INSURANCE,
+                timezone.localdate() + timedelta(days=365),
+            ),
+            (
+                VehicleDocument.DocumentType.PERMIT,
+                timezone.localdate() + timedelta(days=365),
+            ),
+        ]
+
+        for document_type, expiry_date in documents:
+            VehicleDocument.objects.create(
+                vehicle=vehicle,
+                document_type=document_type,
+                document_file=SimpleUploadedFile(
+                    f"{vehicle_number}_{document_type}.pdf",
+                    b"%PDF-1.4 ManiLoad dummy vehicle document",
+                    content_type="application/pdf",
+                ),
+                expiry_date=expiry_date,
+                verification_status=VehicleDocument.VerificationStatus.VERIFIED,
+                verified_at=now,
+                verified_by=self.staff_user,
+            )
+
+        vehicle.verification_status = Vehicle.VerificationStatus.VERIFIED
+        vehicle.reviewed_by = self.staff_user
+        vehicle.reviewed_at = now
+        vehicle.save()
+        return vehicle
 
     def create_driver(
         self,
@@ -625,7 +663,17 @@ class TripAssignmentAPITests(TestCase):
                         DriverDocument.VerificationStatus.VERIFIED
                     ),
                     verified_at=now,
-                    verified_by=self.staff_user
+                    verified_by=self.staff_user,
+                    expiry_date=(
+                        timezone.localdate() + timedelta(days=365)
+                        if document_type == DriverDocument.DocumentType.DRIVING_LICENCE
+                        else None
+                    ),
+                    licence_classes=(
+                        ["TEST_CLASS"]
+                        if document_type == DriverDocument.DocumentType.DRIVING_LICENCE
+                        else []
+                    ),
                 )
 
         if associated:
@@ -640,21 +688,61 @@ class TripAssignmentAPITests(TestCase):
 
         return driver
 
+
     def create_trip(
         self,
         business=None,
         owner=None,
         status_value=Trip.Status.DRAFT,
         vehicle=None,
-        driver=None
+        driver=None,
     ):
         business = business or self.business
         owner = owner or business.owner
+
+        # A trip with a driver and vehicle needs an active approval
+        # for this exact driver, vehicle and business.
+        vehicle_assignment = None
+
+        if vehicle is not None and driver is not None and vehicle.is_active:
+            association = DriverBusiness.objects.filter(
+                business=business,
+                driver=driver,
+                status=DriverBusiness.AssociationStatus.ACTIVE,
+            ).first()
+
+            if association is not None:
+                vehicle_assignment = VehicleAssignment.objects.filter(
+                    driver_business=association,
+                    vehicle=vehicle,
+                    status=VehicleAssignment.Status.ACTIVE,
+                ).first()
+
+                if vehicle_assignment is None:
+                    existing_assignment = VehicleAssignment.objects.filter(
+                        driver_business=association,
+                        status=VehicleAssignment.Status.ACTIVE,
+                    ).first()
+
+                    if existing_assignment:
+                        existing_assignment.status = VehicleAssignment.Status.ENDED
+                        existing_assignment.ended_at = timezone.now()
+                        existing_assignment.save()
+
+                    vehicle_assignment = VehicleAssignment.objects.create(
+                        vehicle=vehicle,
+                        driver_business=association,
+                        status=VehicleAssignment.Status.ACTIVE,
+                        requested_by=owner,
+                        approved_by=owner,
+                        approved_at=timezone.now(),
+                    )
 
         return Trip.objects.create(
             business=business,
             vehicle=vehicle,
             driver=driver,
+            vehicle_assignment=vehicle_assignment,
             created_by=owner,
             customer_name="Assignment Test Customer",
             customer_phone="9876543210",
@@ -664,14 +752,29 @@ class TripAssignmentAPITests(TestCase):
             load_quantity="10.00",
             quantity_unit=Trip.QuantityUnit.TONNES,
             agreed_rent="15000.00",
-            planned_start_datetime=(
-                "2026-12-20T08:00:00+05:30"
-            ),
-            planned_end_datetime=(
-                "2026-12-20T18:00:00+05:30"
-            ),
-            status=status_value
+            planned_start_datetime="2026-12-20T08:00:00+05:30",
+            planned_end_datetime="2026-12-20T18:00:00+05:30",
+            status=status_value,
         )
+
+
+    def test_business_owned_vehicle_does_not_need_separate_vehicle_assignment(self):
+        trip = self.create_trip()
+        association = DriverBusiness.objects.get(
+            business=self.business,
+            driver=self.driver,
+            status=DriverBusiness.AssociationStatus.ACTIVE,
+        )
+        VehicleAssignment.objects.filter(
+            vehicle=self.vehicle, driver_business=association
+        ).delete()
+
+        response = self.assign(trip)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        trip.refresh_from_db()
+        self.assertEqual(trip.vehicle, self.vehicle)
+        self.assertEqual(trip.driver, self.driver)
 
     def assign(
         self,
@@ -691,12 +794,46 @@ class TripAssignmentAPITests(TestCase):
 
         if driver_payment_data is not None:
             data["driver_payment_data"] = driver_payment_data
+        selected_vehicle = vehicle or self.vehicle
+        selected_driver = driver or self.driver
 
-        return self.client.post(
+        association = DriverBusiness.objects.filter(
+            business=trip.business,
+            driver=selected_driver,
+            status=DriverBusiness.AssociationStatus.ACTIVE,
+        ).first()
+
+        if association is not None and selected_vehicle.is_active:
+            existing_assignment = VehicleAssignment.objects.filter(
+                driver_business=association,
+                status=VehicleAssignment.Status.ACTIVE,
+            ).first()
+
+            if existing_assignment and existing_assignment.vehicle_id != selected_vehicle.id:
+                existing_assignment.status = VehicleAssignment.Status.ENDED
+                existing_assignment.ended_at = timezone.now()
+                existing_assignment.save()
+
+            if not VehicleAssignment.objects.filter(
+                driver_business=association,
+                vehicle=selected_vehicle,
+                status=VehicleAssignment.Status.ACTIVE,
+            ).exists():
+                VehicleAssignment.objects.create(
+                    vehicle=selected_vehicle,
+                    driver_business=association,
+                    status=VehicleAssignment.Status.ACTIVE,
+                    requested_by=trip.business.owner,
+                    approved_by=trip.business.owner,
+                    approved_at=timezone.now(),
+                )
+
+        response = self.client.post(
             f"/api/trips/{trip.id}/assign/",
             data,
             format="json",
         )
+        return response
     
     def test_assignment_without_driver_payment_creates_no_arrangement(self):
         trip = self.create_trip()

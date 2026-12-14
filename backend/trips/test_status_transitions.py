@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -7,7 +8,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 
 from businesses.models import Business
-from vehicles.models import Vehicle
+from vehicles.models import Vehicle, VehicleAssignment, VehicleDocument
 from drivers.models import (
     DriverProfile,
     DriverDocument,
@@ -34,13 +35,10 @@ class TripStatusTransitionTests(TestCase):
             password="TestPassword123!",
         )
 
-        self.staff_user = User.objects.create_user(
-            phone_number="+919555555553",
-            password="TestPassword123!",
+        self.staff_user = User.objects.create_superuser(
+        phone_number="+919555555553",
+        password="TestPassword123!",
         )
-
-        self.staff_user.is_staff = True
-        self.staff_user.save(update_fields=["is_staff"])
 
         self.business = Business.objects.create(
             owner=self.owner,
@@ -61,6 +59,50 @@ class TripStatusTransitionTests(TestCase):
             load_capacity_tonnes="16.00",
             permit_type="STATE",
         )
+        self.vehicle.required_licence_class = "TEST_CLASS"
+        self.vehicle.save()
+        VehicleDocument.objects.create(
+            vehicle=self.vehicle,
+            document_type=VehicleDocument.DocumentType.RC,
+            document_file=SimpleUploadedFile(
+                "status_test_rc.pdf",
+                b"%PDF-1.4 ManiLoad dummy RC document",
+                content_type="application/pdf",
+            ),
+            verification_status=VehicleDocument.VerificationStatus.VERIFIED,
+            verified_at=timezone.now(),
+            verified_by=self.staff_user,
+        )
+        VehicleDocument.objects.create(
+            vehicle=self.vehicle,
+            document_type=VehicleDocument.DocumentType.INSURANCE,
+            document_file=SimpleUploadedFile(
+                "status_test_insurance.pdf",
+                b"%PDF-1.4 ManiLoad dummy insurance document",
+                content_type="application/pdf",
+            ),
+            expiry_date=timezone.localdate() + timedelta(days=365),
+            verification_status=VehicleDocument.VerificationStatus.VERIFIED,
+            verified_at=timezone.now(),
+            verified_by=self.staff_user,
+        )
+        VehicleDocument.objects.create(
+            vehicle=self.vehicle,
+            document_type=VehicleDocument.DocumentType.PERMIT,
+            document_file=SimpleUploadedFile(
+                "status_test_permit.pdf",
+                b"%PDF-1.4 ManiLoad dummy permit document",
+                content_type="application/pdf",
+            ),
+            expiry_date=timezone.localdate() + timedelta(days=365),
+            verification_status=VehicleDocument.VerificationStatus.VERIFIED,
+            verified_at=timezone.now(),
+            verified_by=self.staff_user,
+        )
+        self.vehicle.verification_status = Vehicle.VerificationStatus.VERIFIED
+        self.vehicle.reviewed_by = self.staff_user
+        self.vehicle.reviewed_at = timezone.now()
+        self.vehicle.save()
 
         self.driver = self.create_verified_driver()
 
@@ -102,13 +144,31 @@ class TripStatusTransitionTests(TestCase):
                 ),
                 verified_at=now,
                 verified_by=self.staff_user,
+                expiry_date=(
+                    timezone.localdate() + timedelta(days=365)
+                    if document_type == DriverDocument.DocumentType.DRIVING_LICENCE
+                    else None
+                ),
+                licence_classes=(
+                    ["TEST_CLASS"]
+                    if document_type == DriverDocument.DocumentType.DRIVING_LICENCE
+                    else []
+                ),
             )
 
-        DriverBusiness.objects.create(
+        self.association=DriverBusiness.objects.create(
             business=self.business,
             driver=driver,
             status=DriverBusiness.AssociationStatus.ACTIVE,
             join_date=timezone.localdate(),
+            approved_by=self.owner,
+            approved_at=now,
+        )
+        self.vehicle_assignment = VehicleAssignment.objects.create(
+            vehicle=self.vehicle,
+            driver_business=self.association,
+            status=VehicleAssignment.Status.ACTIVE,
+            requested_by=self.owner,
             approved_by=self.owner,
             approved_at=now,
         )
@@ -134,6 +194,11 @@ class TripStatusTransitionTests(TestCase):
 
         return Trip.objects.create(
             business=business,
+            vehicle_assignment=(
+                self.vehicle_assignment
+                if needs_assignment and business == self.business
+                else None
+            ),
             vehicle=(
                 self.vehicle
                 if needs_assignment and business == self.business

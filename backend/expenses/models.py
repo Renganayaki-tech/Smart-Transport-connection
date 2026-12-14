@@ -50,6 +50,14 @@ class Expense(models.Model):
         related_name="expenses",
     )
 
+    claim = models.ForeignKey(
+        "expenses.ExpenseClaim",
+        on_delete=models.PROTECT,
+        related_name="items",
+        null=True,
+        blank=True,
+    )
+
     trip = models.ForeignKey(
         "trips.Trip",
         on_delete=models.PROTECT,
@@ -270,6 +278,44 @@ class Expense(models.Model):
             f"₹{self.amount} - "
             f"{self.get_status_display()}"
         )
+
+
+class ExpenseClaim(models.Model):
+    """One driver-submitted claim grouping expense lines for a trip."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending review"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+        WITHDRAWN = "WITHDRAWN", "Withdrawn"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    business = models.ForeignKey(
+        "businesses.Business", on_delete=models.PROTECT, related_name="expense_claims"
+    )
+    trip = models.ForeignKey(
+        "trips.Trip", on_delete=models.PROTECT, related_name="expense_claims"
+    )
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="expense_claims"
+    )
+    expense_date = models.DateField()
+    payment_method = models.CharField(max_length=20, choices=Expense.PaymentMethod.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reviewed_expense_claims",
+        null=True, blank=True
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Trip expense claim {self.id} - {self.get_status_display()}"
 
 
 class ExpenseReimbursement(models.Model):

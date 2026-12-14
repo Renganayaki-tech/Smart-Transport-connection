@@ -92,6 +92,8 @@ class DriverDocumentAdmin(admin.ModelAdmin):
         "document_file",
         "view_document_link",
         "verification_status",
+        "expiry_date",
+        "licence_classes",
         "verified_at",
         "verified_by",
         "rejection_reason",

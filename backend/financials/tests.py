@@ -666,6 +666,11 @@ class CustomerPaymentServiceTests(TestCase):
                 verified_at=timezone.now(),
                 verified_by=reviewer,
             )
+
+            if document_type == DriverDocument.DocumentType.DRIVING_LICENCE:
+                document.expiry_date = timezone.localdate() + timedelta(days=365)
+                document.licence_classes = ["LMV"]
+
             document.save()
 
         DriverBusiness.objects.create(

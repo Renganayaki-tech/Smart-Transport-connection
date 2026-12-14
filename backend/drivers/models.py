@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 from accounts.managers import normalize_phone_number
 from businesses.models import Business
@@ -87,9 +88,14 @@ class DriverProfile(models.Model):
             for document in latest_documents
         }
 
-        has_verified_licence = (
+        latest_licence = latest_by_type.get(
             DriverDocument.DocumentType.DRIVING_LICENCE
-            in latest_by_type
+        )
+        has_verified_licence = bool(
+            latest_licence
+            and latest_licence.expiry_date
+            and latest_licence.expiry_date >= timezone.localdate()
+            and latest_licence.licence_classes
         )
 
         has_verified_identity = any(
@@ -192,6 +198,18 @@ class DriverDocument(models.Model):
         default=VerificationStatus.PENDING,
     )
 
+    # These fields are populated by Main Admin when reviewing a Driving Licence.
+    # Licence class values are canonical codes, not user-entered descriptions.
+    expiry_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    licence_classes = models.JSONField(
+        default=list,
+        blank=True,
+    )
+
     uploaded_at = models.DateTimeField(
         auto_now_add=True,
     )
@@ -218,7 +236,42 @@ class DriverDocument(models.Model):
 
         errors = {}
 
+        if self.document_type == self.DocumentType.DRIVING_LICENCE:
+            normalized_classes = []
+            if isinstance(self.licence_classes, list):
+                normalized_classes = sorted({
+                    str(code).strip().upper()
+                    for code in self.licence_classes
+                    if str(code).strip()
+                })
+                self.licence_classes = normalized_classes
+            else:
+                errors["licence_classes"] = (
+                    "Licence classes must be provided as a list of class codes."
+                )
+
+            if self.expiry_date and self.expiry_date < timezone.localdate():
+                # Expired licences may be stored for history, but cannot be verified.
+                if self.verification_status == self.VerificationStatus.VERIFIED:
+                    errors["expiry_date"] = (
+                        "An expired Driving Licence cannot be verified."
+                    )
+        elif self.expiry_date or self.licence_classes:
+            errors["expiry_date"] = (
+                "Licence expiry and class information is only valid for Driving Licences."
+            )
+
         if self.verification_status == self.VerificationStatus.VERIFIED:
+
+            if self.document_type == self.DocumentType.DRIVING_LICENCE:
+                if not self.expiry_date:
+                    errors["expiry_date"] = (
+                        "Driving Licence expiry date is required for verification."
+                    )
+                if not self.licence_classes:
+                    errors["licence_classes"] = (
+                        "At least one verified licence class is required."
+                    )
 
             if not self.verified_at:
                 errors["verified_at"] = (
@@ -284,6 +337,7 @@ class DriverBusiness(models.Model):
         PENDING = "PENDING", "Pending"
         ACTIVE = "ACTIVE", "Active"
         INACTIVE = "INACTIVE", "Inactive"
+        REJECTED = "REJECTED", "Rejected"
 
     id = models.UUIDField(
         primary_key=True,
@@ -311,6 +365,24 @@ class DriverBusiness(models.Model):
 
     status_reason = models.TextField(
         blank=True,
+    )
+
+    class InitiatedBy(models.TextChoices):
+        DRIVER = "DRIVER", "Driver request"
+        BUSINESS_OWNER = "BUSINESS_OWNER", "Hiring invitation"
+
+    initiated_by = models.CharField(
+        max_length=20,
+        choices=InitiatedBy.choices,
+        default=InitiatedBy.DRIVER,
+    )
+
+    invited_vehicle = models.ForeignKey(
+        "vehicles.Vehicle",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="driver_hiring_invitations",
     )
 
     join_date = models.DateField(
@@ -408,6 +480,12 @@ class DriverBusiness(models.Model):
                     "A reason is required when deactivating an association."
                 )
 
+        elif self.status == self.AssociationStatus.REJECTED:
+            if not self.status_reason:
+                errors["status_reason"] = (
+                    "A reason is required when rejecting an association."
+                )
+
         if errors:
             raise ValidationError(errors)
 
@@ -421,3 +499,18 @@ class DriverBusiness(models.Model):
             f"{self.business.business_name} "
             f"({self.get_status_display()})"
         )
+
+
+
+
+
+
+
+
+# Your self-introduction
+# Explaining your projects confidently
+# Python fundamentals and OOP
+# SQL basics
+# Django and REST APIs
+# React/JavaScript basics
+# HR questions and communication

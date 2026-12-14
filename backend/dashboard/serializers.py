@@ -23,6 +23,7 @@ class DashboardFilterSerializer(serializers.Serializer):
         attrs.setdefault("month", current_date.month)
 
         return attrs
+
 class RecentTripSerializer(serializers.ModelSerializer):
 
     class Meta:

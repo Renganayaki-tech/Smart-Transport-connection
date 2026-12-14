@@ -43,6 +43,14 @@ class Trip(models.Model):
         blank=True
     )
 
+    vehicle_assignment = models.ForeignKey(
+        "vehicles.VehicleAssignment",
+        on_delete=models.PROTECT,
+        related_name="trips",
+        null=True,
+        blank=True,
+    )
+
     driver = models.ForeignKey(
         "drivers.DriverProfile",
         on_delete=models.PROTECT,
@@ -73,6 +81,11 @@ class Trip(models.Model):
     quantity_unit = models.CharField(
         max_length=10,
         choices=QuantityUnit.choices
+    )
+
+    # Required at assignment time for BAGS/PIECES/OTHER so capacity can be checked.
+    load_weight_tonnes = models.DecimalField(
+        max_digits=10, decimal_places=3, null=True, blank=True
     )
 
     agreed_rent = models.DecimalField(
@@ -130,6 +143,7 @@ class Trip(models.Model):
         Vehicle = apps.get_model("vehicles", "Vehicle")
         DriverProfile = apps.get_model("drivers", "DriverProfile")
         DriverBusiness = apps.get_model("drivers", "DriverBusiness")
+        VehicleAssignment = apps.get_model("vehicles", "VehicleAssignment")
 
         # Check the planned trip duration.
         if self.planned_start_datetime and self.planned_end_datetime:
@@ -167,22 +181,36 @@ class Trip(models.Model):
                         "An inactive business cannot create or assign trips."
                     )
 
-        # Check that the vehicle belongs to this business and is active.
+        # A trip may use a business-owned vehicle or a driver-owned vehicle,
+        # but only through the active assignment for this exact driver/business.
         if self.business_id and self.vehicle_id:
-            vehicle = Vehicle.objects.filter(
-                pk=self.vehicle_id
-            ).first()
+            vehicle = Vehicle.objects.filter(pk=self.vehicle_id).first()
 
             if vehicle:
-                if vehicle.business_id != self.business_id:
-                    errors["vehicle"] = (
-                        "The selected vehicle must belong to this business."
+                owner_matches = (
+                    vehicle.business_id == self.business_id
+                    or (
+                        self.driver_id
+                        and vehicle.owner_driver_id == self.driver_id
                     )
-
+                )
+                if not owner_matches:
+                    errors["vehicle"] = (
+                        "The selected vehicle must belong to this business "
+                        "or to the assigned driver."
+                    )
                 elif requires_assignment and not vehicle.is_active:
                     errors["vehicle"] = (
                         "An inactive vehicle cannot be assigned to a trip."
                     )
+
+                # Driver-owned personal vehicles do not require a separate
+                # business VehicleAssignment approval. Their owner identity,
+                # active business association, verification, documents,
+                # licence, capacity and scheduling checks are validated in
+                # the assignment/status services.
+                #
+                # Business-owned vehicle approval rules remain unchanged here.
 
         # Check driver eligibility when the trip is assigned or in progress.
         if self.business_id and self.driver_id and requires_assignment:

@@ -3906,7 +3906,7 @@ html[data-theme="dark"] .account-type-option.selected {
 /* Driver Business Directory */
 
 .business-directory-card {
-  background: var(--card-bg, #ffffff);
+  background: var(--surface);
   border: 1px solid var(--border-color, #e5e7eb);
   border-radius: 16px;
   padding: 24px;
@@ -4145,3 +4145,33 @@ html[data-theme="dark"] .account-type-option.selected {
     font-size: 13px;
   }
 }
+
+
+
+/* ManiLoad dashboard refresh: clean fleet-operations cards and readable status hierarchy */
+.recent-trips-section{padding:26px!important;border:1px solid rgba(148,163,184,.18)!important;border-radius:18px!important;background:linear-gradient(145deg,#17283d 0%,#1b3048 100%)!important;box-shadow:0 14px 34px rgba(2,12,27,.16)!important}
+.recent-trips-heading{margin-bottom:22px!important}
+.recent-trips-heading h2{font-size:21px!important;letter-spacing:-.35px!important;color:#f8fafc!important}
+.recent-trips-heading p{font-size:13px!important;color:#b6c5d7!important}
+.recent-trips-heading>span{background:#f3f6fb!important;color:#334155!important;border:1px solid #dbe3ee!important;padding:8px 13px!important}
+.recent-trips-list{gap:14px!important}
+.recent-trip-card{padding:20px!important;border:1px solid rgba(148,163,184,.2)!important;border-radius:15px!important;background:#1e354d!important;box-shadow:0 5px 16px rgba(2,12,27,.12)!important}
+.recent-trip-card:hover{transform:translateY(-1px);box-shadow:0 12px 24px rgba(2,12,27,.2)!important}
+.trip-card-top{margin-bottom:16px!important}
+.trip-card-top>strong{color:#f8fafc!important;font-size:16px!important;font-weight:700!important;letter-spacing:.1px}
+.trip-status{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:6px 11px!important;border-radius:999px!important;font-size:10px!important;font-weight:800!important;letter-spacing:.45px!important;text-transform:uppercase!important;background:#e2e8f0!important;color:#334155!important}
+.trip-status-draft{background:#fff4d6!important;color:#8a5a00!important}
+.trip-status-assigned{background:#dbeafe!important;color:#1d4ed8!important}
+.trip-status-in_progress{background:#d1fae5!important;color:#047857!important}
+.trip-status-completed{background:#e0e7ff!important;color:#4338ca!important}
+.trip-route{padding:18px 20px!important;min-height:104px!important;grid-template-columns:minmax(0,1fr) minmax(52px,.35fr) minmax(0,1fr)!important;background:#263f58!important;border:1px solid rgba(148,163,184,.12)!important;border-radius:12px!important}
+.trip-route small{color:#b7c7d8!important;font-size:11px!important;font-weight:600!important;letter-spacing:.25px!important}
+.trip-route strong{color:#f8fafc!important;font-size:15px!important;font-weight:700!important;line-height:1.4!important}
+.trip-route .route-connector{position:relative;display:flex;align-items:center;justify-content:center;min-width:50px}
+.trip-route .route-connector:before{content:"";position:absolute;left:0;right:0;height:2px;background:#f59e0b;opacity:.9}
+.trip-route .route-truck{position:relative;z-index:1;display:grid;place-items:center;width:38px;height:34px;border-radius:9px;background:#f8fafc;font-size:18px;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.trip-card-bottom{margin-top:16px!important;padding-top:15px!important;border-top:1px solid rgba(148,163,184,.2)!important}
+.trip-card-bottom span{color:#b6c5d7!important;font-size:12px!important;font-weight:600!important}
+.trip-card-bottom strong{color:#f8fafc!important;font-size:17px!important;font-weight:750!important}
+.empty-trips{color:#cbd5e1!important}
+@media(max-width:700px){.recent-trips-section{padding:17px!important}.recent-trip-card{padding:15px!important}.trip-route{padding:14px!important;gap:8px!important}.trip-route strong{font-size:13px!important}.trip-card-bottom strong{font-size:15px!important}}

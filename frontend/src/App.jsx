@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Sun, Moon } from 'lucide-react'
+import DriverVehicles from './DriverVehicles'
+import AdminDrivers from './AdminDrivers'
+import BusinessProfile from './BusinessProfile'
+import BusinessVehicles from './BusinessVehicles'
+import BusinessDrivers from './BusinessDrivers'
+import DriverHiringInvitations from './DriverHiringInvitations'
+import TripsWorkspace from './TripsWorkspace'
+import DriverExpenses from './DriverExpenses'
+import OwnerExpenses from './OwnerExpenses'
+import OwnerPayments from './OwnerPayments'
+import DriverPayments from './DriverPayments'
 import {
   Home,
   Truck,
@@ -8,6 +19,7 @@ import {
   LogOut,
   Wallet,
   Building2,
+  BellRing,
   FileCheck,
   MapPinned,
   History,
@@ -50,8 +62,8 @@ const metrics = [
 const navigationItems = [
   { label: 'Overview', icon: Home },
   { label: 'My Profile', icon: UserRound },
-  { label: 'My Documents', icon: FileCheck },
   { label: 'My Businesses', icon: Building2 },
+  { label: 'Hiring Invitations', icon: BellRing },
   { label: 'My Vehicles', icon: Truck },
   { label: 'My Trips', icon: MapPinned },
   { label: 'Trip History', icon: History },
@@ -59,6 +71,16 @@ const navigationItems = [
   { label: 'My Payments', icon: Wallet },
 ]
 
+const businessNavigationItems = [
+  { label: 'Overview', icon: Home },
+  { label: 'Business Profile', icon: Building2 },
+  { label: 'Business Vehicles', icon: Truck },
+  { label: 'Drivers', icon: UserRound },
+  { label: 'Trips', icon: MapPinned },
+  { label: 'Trip History', icon: History },
+  { label: 'Expenses', icon: Receipt },
+  { label: 'Payments', icon: Wallet },
+]
 function formatValue(value, money) {
   if (value === null || value === undefined) return '—'
   if (!money) return value
@@ -187,10 +209,43 @@ function App() {
   const [accessToken, setAccessToken] = useState(null)
   const [user, setUser] = useState(null)
   const [dashboard, setDashboard] = useState(null)
+  const [activeWorkspace, setActiveWorkspace] = useState('driver')
 
   const [driverDashboard, setDriverDashboard] = useState(null)
+  const [driverExpenseClaims, setDriverExpenseClaims] = useState([])
+  useEffect(() => {
+    if (!accessToken || activeWorkspace !== 'driver') {
+      setDriverExpenseClaims([])
+      return
+    }
+    let cancelled = false
+    const loadDriverExpenseClaims = async () => {
+      try {
+        const response = await fetch('/api/expenses/driver-my-claims/', {
+          headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error('Unable to load expense reimbursements.')
+        if (!cancelled) setDriverExpenseClaims(Array.isArray(data) ? data : data.results || [])
+      } catch (err) {
+        if (!cancelled) setDriverExpenseClaims([])
+      }
+    }
+    void loadDriverExpenseClaims()
+    return () => { cancelled = true }
+  }, [accessToken, activeWorkspace])
+
+  const driverApprovedReimbursementTotal = driverExpenseClaims.reduce((sum, claim) => sum + Number(claim.approved_amount || 0), 0)
+  const driverReimbursementReceivedTotal = driverExpenseClaims.reduce((sum, claim) => sum + Number(claim.reimbursed_amount || 0), 0)
+  const driverReimbursementPendingTotal = driverExpenseClaims.reduce((sum, claim) => sum + Number(claim.balance_due || 0), 0)
+
   const [detectedAccountType, setDetectedAccountType] = useState(null)
-  const [activeWorkspace, setActiveWorkspace] = useState('driver')
+  const activeNavigationItems =
+    detectedAccountType === 'BUSINESS_OWNER'
+      ? businessNavigationItems
+      : navigationItems
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminSection, setAdminSection] = useState('verification')
 
   const [displayName, setDisplayName] = useState('ManiLoad')
   // Driver profile and document state
@@ -388,18 +443,8 @@ function App() {
       return
     }
 
-    // Validate selected account type
     if (
-      (accountType === 'DRIVER' || accountType === 'OWNER_DRIVER') &&
-      !fullName.trim()
-    ) {
-      setError('Please enter your full name.')
-      return
-    }
-
-    if (
-      (accountType === 'BUSINESS_OWNER' ||
-        accountType === 'OWNER_DRIVER') &&
+      (accountType === 'BUSINESS_OWNER') &&
       (!businessName.trim() || !businessPhone.trim())
     ) {
       setError('Please enter your business name and business phone number.')
@@ -430,8 +475,7 @@ function App() {
 
       // Step 3: Create driver profile when required
       if (
-        accountType === 'DRIVER' ||
-        accountType === 'OWNER_DRIVER'
+        accountType === 'DRIVER'
       ) {
         await createDriverProfile(token, {
           full_name: fullName.trim(),
@@ -440,8 +484,7 @@ function App() {
 
       // Step 4: Create business profile when required
       if (
-        accountType === 'BUSINESS_OWNER' ||
-        accountType === 'OWNER_DRIVER'
+        accountType === 'BUSINESS_OWNER'
       ) {
         await createBusiness(token, {
           business_name: businessName.trim(),
@@ -489,19 +532,31 @@ function App() {
       const loginData = await loginUser(identifier.trim(), password)
       const token = loginData.tokens.access
 
-      // 2. Fetch the authenticated user and available profiles.
-      const [profileData, driverResult, businessResult] =
-        await Promise.all([
-          getUserProfile(token),
-          getDriverProfile(token).then(
-            (data) => ({ status: 'fulfilled', value: data }),
-            (error) => ({ status: 'rejected', reason: error })
-          ),
-          getBusinesses(token).then(
-            (data) => ({ status: 'fulfilled', value: data }),
-            (error) => ({ status: 'rejected', reason: error })
-          ),
-        ])
+      // 2. Fetch user profile first. Staff accounts use the Admin workspace.
+      const profileData = await getUserProfile(token)
+      if (profileData.user?.is_staff) {
+        setAccessToken(token)
+        setUser(profileData.user)
+        setIsAdmin(true)
+        setActiveWorkspace('admin')
+        setDetectedAccountType('ADMIN')
+        setDisplayName('Main Admin')
+        setPassword('')
+        setShowSplash(true)
+        setTimeout(() => setShowSplash(false), 1200)
+        return
+      }
+
+      const [driverResult, businessResult] = await Promise.all([
+        getDriverProfile(token).then(
+          (data) => ({ status: 'fulfilled', value: data }),
+          (error) => ({ status: 'rejected', reason: error })
+        ),
+        getBusinesses(token).then(
+          (data) => ({ status: 'fulfilled', value: data }),
+          (error) => ({ status: 'rejected', reason: error })
+        ),
+      ])
 
       const driverProfile =
         driverResult.status === 'fulfilled'
@@ -595,7 +650,7 @@ function App() {
       setDriverDashboard(driverDashboardData)
       setDashboard(ownerDashboardData)
 
-      setRecentTrips(tripsData.results || [])
+      setRecentTrips((tripsData.results || []).filter((trip) => ['DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'].includes(trip.status)))
       setMonthlyReport(reportData.results || [])
 
       const latestReport = reportData.results?.at(-1)
@@ -866,6 +921,7 @@ function App() {
   function handleLogout() {
     setAccessToken(null)
     setUser(null)
+    setIsAdmin(false)
     setDashboard(null)
     setIdentifier('')
     setPassword('')
@@ -913,6 +969,27 @@ function App() {
     )
   }
 
+  // Main Admin workspace
+  if (accessToken && user && isAdmin) {
+    return (
+      <div className="app-shell admin-workspace-shell">
+        <aside className="desktop-sidebar">
+          <div className="brand"><img src="/maniload-logo.png" alt="ManiLoad logo" className="brand-image" /><span>ManiLoad</span></div>
+          <p className="sidebar-label">ADMIN MENU</p>
+          <div className="sidebar-menu">
+            <button className={`side-link ${adminSection === 'verification' ? 'active' : ''}`} onClick={() => setAdminSection('verification')}><span className="nav-icon"><FileCheck size={19} /></span><span>Verification Section</span></button>
+            <button className={`side-link ${adminSection === 'trips' ? 'active' : ''}`} onClick={() => setAdminSection('trips')}><span className="nav-icon"><Truck size={19} /></span><span>Manage Trips</span></button>
+          </div>
+          <button className="side-link sidebar-logout" onClick={handleLogout}><span className="nav-icon"><LogOut size={19} /></span><span>Logout</span></button>
+        </aside>
+        <main className="main-content">
+          <header className="welcome-header"><div className="welcome-text"><p className="welcome-small">Main Admin</p><h1>Admin Dashboard</h1><p className="welcome-subtitle">ManiLoad verification center</p></div><button className="notification-button" onClick={handleLogout}>Logout</button></header>
+          <div className="dashboard-content">{adminSection === 'trips' ? <TripsWorkspace accessToken={accessToken} role="ADMIN" /> : <AdminDrivers accessToken={accessToken} />}</div>
+        </main>
+      </div>
+    )
+  }
+
   // Main application dashboard
   if (
     accessToken &&
@@ -937,7 +1014,7 @@ function App() {
           <p className="sidebar-label">MAIN MENU</p>
 
           <div className="sidebar-menu">
-            {navigationItems.map((item) => (
+            {activeNavigationItems.map((item) => (
               <button
                 key={item.label}
                 className={`side-link ${activeTab === item.label ? 'active' : ''
@@ -991,20 +1068,7 @@ function App() {
             </div>
 
             <div className="header-actions">
-              {detectedAccountType === 'OWNER_DRIVER' && (
-                <button
-                  type="button"
-                  className="workspace-switch-button"
-                  onClick={() => {
-                    setActiveWorkspace((current) =>
-                      current === 'driver' ? 'business' : 'driver'
-                    )
-                    setActiveTab('Overview')
-                  }}
-                >
-                  Switch to {activeWorkspace === 'driver' ? 'Business' : 'Driver'} Workspace
-                </button>
-              )}
+
               <button
                 type="button"
                 className="theme-toggle"
@@ -1025,848 +1089,870 @@ function App() {
           </header>
 
           <div className="dashboard-content">
-            {activeTab === 'My Businesses' ? (
-              <section className="driver-businesses-section">
+            {(activeTab === 'Trips' || activeTab === 'Trip History') && detectedAccountType === 'BUSINESS_OWNER' ? (
+              <TripsWorkspace accessToken={accessToken} role="BUSINESS_OWNER" historyOnly={activeTab === 'Trip History'} />
+            ) : (activeTab === 'My Trips' || activeTab === 'Trip History') && detectedAccountType !== 'BUSINESS_OWNER' ? (
+              <TripsWorkspace accessToken={accessToken} role="DRIVER" historyOnly={activeTab === 'Trip History'} />
+            ) : activeTab === 'Business Vehicles' &&
+              detectedAccountType === 'BUSINESS_OWNER' ? (
+              <BusinessVehicles accessToken={accessToken} />
+            )  : activeTab === 'Drivers' &&
+            detectedAccountType === 'BUSINESS_OWNER' ? (
+            <BusinessDrivers accessToken={accessToken} />
+            ): activeTab === 'Business Profile' ? (
+            <BusinessProfile accessToken={accessToken} />
+            ) : activeTab === 'My Vehicles' ? (
+            <DriverVehicles accessToken={accessToken} />
+            ) : activeTab === 'Hiring Invitations' && detectedAccountType !== 'BUSINESS_OWNER' ? (
+              <DriverHiringInvitations accessToken={accessToken} />
+            ) : activeTab === 'My Businesses' ? (
+            <section className="driver-businesses-section">
 
+
+
+              <div className="section-heading">
+                <div>
+                  <h2>My Businesses</h2>
+                  <p className="section-subtitle">
+                    Discover transport businesses and manage your associations
+                  </p>
+                </div>
+              </div>
+
+              <article className="business-directory-card">
+
+                <div className="business-directory-heading">
+                  <div>
+                    <h3>Business Directory</h3>
+                    <p>Find a business by its name or city</p>
+                  </div>
+
+                  <span className="business-count">
+                    {filteredBusinesses.length} Businesses
+                  </span>
+                </div>
+
+                <div className="business-search-wrapper">
+                  <input
+                    type="search"
+                    value={businessSearch}
+                    onChange={(event) => setBusinessSearch(event.target.value)}
+                    placeholder="Search business name or city..."
+                    aria-label="Search businesses"
+                  />
+                </div>
+
+                {businessesError && (
+                  <p className="error-message">{businessesError}</p>
+                )}
+
+                {businessSuccessMessage && (
+                  <p className="upload-success">{businessSuccessMessage}</p>
+                )}
+
+                {businessesLoading ? (
+                  <p className="empty-trips">Loading businesses...</p>
+                ) : directoryBusinesses.length === 0 ? (
+                  <p className="empty-trips">
+                    No active businesses are currently available.
+                  </p>
+                ) : filteredBusinesses.length === 0 ? (
+                  <p className="empty-trips">
+                    No businesses match your search.
+                  </p>
+                ) : (
+                  <div className="business-directory-list">
+                    {filteredBusinesses.map((business) => {
+                      const association = driverBusinessAssociations.find(
+                        (item) =>
+                          String(item.business?.id || item.business) ===
+                          String(business.id)
+                      )
+
+                      const status = association?.status?.toUpperCase()
+
+                      const isActive = status === 'ACTIVE'
+                      const isPending = status === 'PENDING'
+                      const isInactive = status === 'INACTIVE'
+
+                      return (
+                        <article
+                          className="business-directory-item"
+                          key={business.id}
+                        >
+                          <div className="business-directory-info">
+                            <div className="business-directory-icon">
+                              <Building2 size={22} />
+                            </div>
+
+                            <div>
+                              <h4>{business.business_name}</h4>
+
+                              <p>
+                                {business.city || 'City not provided'}
+                                {business.state ? `, ${business.state}` : ''}
+                              </p>
+
+                              {status && (
+                                <span
+                                  className={`business-association-status ${status.toLowerCase()}`}
+                                >
+                                  {status === 'ACTIVE'
+                                    ? 'Connected'
+                                    : status === 'PENDING'
+                                      ? 'Request pending'
+                                      : 'Previously connected'}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="business-directory-action">
+                            {isActive ? (
+                              <button
+                                type="button"
+                                className="business-status-button"
+                                disabled
+                              >
+                                Connected
+                              </button>
+                            ) : isPending ? (
+                              <button
+                                type="button"
+                                className="business-status-button"
+                                disabled
+                              >
+                                Request Pending
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="login-button"
+                                disabled={businessRequestingId === business.id}
+                                onClick={() =>
+                                  handleBusinessJoinRequest(business.id)
+                                }
+                              >
+                                {businessRequestingId === business.id
+                                  ? 'Sending...'
+                                  : isInactive
+                                    ? 'Request Again'
+                                    : 'Request to Join'}
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {!driverProfile?.is_registration_ready && (
+                  <p className="business-verification-note">
+                    Complete your required document verification before a business
+                    can approve your association request.
+                  </p>
+                )}
+
+              </article>
+            </section>
+            ) : activeTab === 'My Profile' &&
+            detectedAccountType === 'DRIVER' ? (
+            <section className="driver-profile-section">
+
+              <div className="section-heading">
+                <div>
+                  <h2>My Driver Profile</h2>
+                  <p className="section-subtitle">
+                    Your personal and verification details
+                  </p>
+                </div>
+              </div>
+
+              {profileLoading ? (
+                <p>Loading driver profile...</p>
+              ) : !driverProfile ? (
+                <p className="error-message">
+                  Driver profile is not available for this account.
+                </p>
+              ) : (
+                <>
+                  <article className="driver-profile-card">
+                    <div className="driver-profile-heading">
+                      <div className="driver-profile-avatar">
+                        {driverProfile.full_name?.charAt(0)?.toUpperCase() || 'D'}
+                      </div>
+
+                      <div>
+                        <h3>{driverProfile.full_name || 'Driver'}</h3>
+                        <p>ManiLoad Driver</p>
+                      </div>
+                    </div>
+
+                    {!isEditingProfile ? (
+                      <>
+                        <div className="driver-profile-details">
+                          <div>
+                            <span>Full name</span>
+                            <strong>{driverProfile.full_name || 'Not provided'}</strong>
+                          </div>
+
+                          <div>
+                            <span>Additional contact number</span>
+                            <strong>
+                              {driverProfile.additional_contact_number || 'Not provided'}
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>Account status</span>
+                            <strong>
+                              {driverProfile.is_active ? 'Active' : 'Inactive'}
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>Registration status</span>
+                            <strong>
+                              {driverProfile.is_registration_ready
+                                ? 'Ready'
+                                : 'Verification pending'}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="login-button"
+                          onClick={() => {
+                            setEditFullName(driverProfile.full_name || '')
+                            setEditAdditionalContact(
+                              driverProfile.additional_contact_number || ''
+                            )
+                            setProfileError('')
+                            setProfileSaveMessage('')
+                            setIsEditingProfile(true)
+                          }}
+                        >
+                          Edit Profile
+                        </button>
+                      </>
+                    ) : (
+                      <form
+                        className="driver-profile-edit-form"
+                        onSubmit={handleDriverProfileUpdate}
+                      >
+                        <div className="profile-edit-grid">
+                          <div className="profile-edit-field">
+                            <label htmlFor="editDriverName">Full name</label>
+                            <input
+                              id="editDriverName"
+                              type="text"
+                              value={editFullName}
+                              onChange={(event) => setEditFullName(event.target.value)}
+                              required
+                            />
+                          </div>
+
+                          <div className="profile-edit-field">
+                            <label htmlFor="editDriverContact">
+                              Additional contact number
+                            </label>
+                            <input
+                              id="editDriverContact"
+                              type="tel"
+                              inputMode="numeric"
+                              value={editAdditionalContact}
+                              onChange={(event) =>
+                                setEditAdditionalContact(event.target.value)
+                              }
+                              placeholder="Enter 10-digit mobile number"
+                            />
+
+                          </div>
+                        </div>
+
+                        <div className="profile-edit-actions">
+                          <button
+                            type="submit"
+                            className="login-button"
+                            disabled={savingProfile}
+                          >
+                            {savingProfile ? 'Saving...' : 'Save Changes'}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="document-view-button"
+                            disabled={savingProfile}
+                            onClick={() => {
+                              setIsEditingProfile(false)
+                              setProfileError('')
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </article>
+                  {profileError && (
+                    <p className="error-message">{profileError}</p>
+                  )}
+
+                  {profileSaveMessage && (
+                    <p className="upload-success">{profileSaveMessage}</p>
+                  )}
+
+
+                  <article className="driver-documents-card">
+                    <div className="driver-documents-heading">
+                      <h3>My Documents</h3>
+
+                      <form
+                        className="driver-upload-form"
+                        onSubmit={handleDriverDocumentUpload}
+                      >
+                        <label htmlFor="documentType">Document type</label>
+
+                        <select
+                          id="documentType"
+                          value={selectedDocumentType}
+                          onChange={(event) =>
+                            setSelectedDocumentType(event.target.value)
+                          }
+                        >
+                          <option value="DRIVING_LICENCE">Driving Licence</option>
+                          <option value="AADHAAR">Aadhaar</option>
+                          <option value="PAN">PAN Card</option>
+                        </select>
+
+                        <label htmlFor="driverDocumentFile">Choose document</label>
+
+                        <input
+                          id="driverDocumentFile"
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={(event) =>
+                            setSelectedDocumentFile(event.target.files?.[0] || null)
+                          }
+                        />
+
+                        <p className="upload-help">
+                          PDF, JPG or PNG · Maximum file size 5 MB
+                        </p>
+
+                        {uploadError && (
+                          <p className="login-error">{uploadError}</p>
+                        )}
+
+                        {uploadMessage && (
+                          <p className="upload-success">{uploadMessage}</p>
+                        )}
+
+                        <button
+                          type="submit"
+                          className="login-button"
+                          disabled={uploadingDocument || !selectedDocumentFile}
+                        >
+                          {uploadingDocument ? 'Uploading...' : 'Upload Document'}
+                        </button>
+                      </form>
+
+                      <p>Track your document verification status</p>
+                    </div>
+
+                    {profileError && (
+                      <p className="error-message">{profileError}</p>
+                    )}
+
+                    {driverDocuments.length === 0 ? (
+                      <p className="empty-trips">
+                        No uploaded documents found.
+                      </p>
+                    ) : (
+                      <div className="driver-documents-list">
+                        {latestDriverDocuments.map((document) => {
+                          const documentLabel = document.document_type.replaceAll('_', ' ')
+
+                          return (
+                            <article
+                              className="driver-document-group"
+                              key={document.document_type}
+                            >
+                              <div className="driver-document-row">
+                                <div className="driver-document-info">
+                                  <div className="document-version-heading">
+                                    <strong>{documentLabel}</strong>
+                                    <span className="document-current-label">
+                                      Latest upload
+                                    </span>
+                                  </div>
+
+                                  <small>
+                                    {document.document_file_name || 'Uploaded document'}
+                                  </small>
+
+                                  <small
+                                    className={`document-status ${document.verification_status?.toLowerCase()}`}
+                                  >
+                                    {document.verification_status || 'Status unavailable'}
+                                  </small>
+
+                                  <small>
+                                    Uploaded:{' '}
+                                    {document.uploaded_at
+                                      ? new Date(document.uploaded_at).toLocaleDateString('en-IN')
+                                      : 'Date unavailable'}
+                                  </small>
+
+                                  {document.rejection_reason && (
+                                    <small className="document-rejection">
+                                      Reason: {document.rejection_reason}
+                                    </small>
+                                  )}
+
+                                  <div className="document-actions">
+                                    <button
+                                      type="button"
+                                      className="document-view-button"
+                                      onClick={() => handleDocumentView(document)}
+                                      disabled={viewingDocumentId === document.id}
+                                    >
+                                      {viewingDocumentId === document.id
+                                        ? 'Opening...'
+                                        : 'View document'}
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      className="document-download-button"
+                                      onClick={() => handleDocumentDownload(document)}
+                                      disabled={downloadingDocumentId === document.id}
+                                    >
+                                      {downloadingDocumentId === document.id
+                                        ? 'Downloading...'
+                                        : 'Download'}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </article>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </article>
+
+                </>
+              )
+              }
+
+            </section>
+            ) : activeTab === 'Overview' ? (
+            activeWorkspace === 'driver' ? (
+            <>
+              {/* Driver Overview */}
+              <section className="overview-section">
                 <div className="section-heading">
                   <div>
-                    <h2>My Businesses</h2>
+                    <h2>Driver Dashboard</h2>
                     <p className="section-subtitle">
-                      Discover transport businesses and manage your associations
+                      Your trips, payments and expenses at a glance
                     </p>
                   </div>
                 </div>
 
-                <article className="business-directory-card">
-
-                  <div className="business-directory-heading">
-                    <div>
-                      <h3>Business Directory</h3>
-                      <p>Find a business by its name or city</p>
-                    </div>
-
-                    <span className="business-count">
-                      {filteredBusinesses.length} Businesses
-                    </span>
-                  </div>
-
-                  <div className="business-search-wrapper">
-                    <input
-                      type="search"
-                      value={businessSearch}
-                      onChange={(event) => setBusinessSearch(event.target.value)}
-                      placeholder="Search business name or city..."
-                      aria-label="Search businesses"
-                    />
-                  </div>
-
-                  {businessesError && (
-                    <p className="error-message">{businessesError}</p>
-                  )}
-
-                  {businessSuccessMessage && (
-                    <p className="upload-success">{businessSuccessMessage}</p>
-                  )}
-
-                  {businessesLoading ? (
-                    <p className="empty-trips">Loading businesses...</p>
-                  ) : directoryBusinesses.length === 0 ? (
-                    <p className="empty-trips">
-                      No active businesses are currently available.
-                    </p>
-                  ) : filteredBusinesses.length === 0 ? (
-                    <p className="empty-trips">
-                      No businesses match your search.
-                    </p>
-                  ) : (
-                    <div className="business-directory-list">
-                      {filteredBusinesses.map((business) => {
-                        const association = driverBusinessAssociations.find(
-                          (item) =>
-                            String(item.business?.id || item.business) ===
-                            String(business.id)
-                        )
-
-                        const status = association?.status?.toUpperCase()
-
-                        const isActive = status === 'ACTIVE'
-                        const isPending = status === 'PENDING'
-                        const isInactive = status === 'INACTIVE'
-
-                        return (
-                          <article
-                            className="business-directory-item"
-                            key={business.id}
-                          >
-                            <div className="business-directory-info">
-                              <div className="business-directory-icon">
-                                <Building2 size={22} />
-                              </div>
-
-                              <div>
-                                <h4>{business.business_name}</h4>
-
-                                <p>
-                                  {business.city || 'City not provided'}
-                                  {business.state ? `, ${business.state}` : ''}
-                                </p>
-
-                                {status && (
-                                  <span
-                                    className={`business-association-status ${status.toLowerCase()}`}
-                                  >
-                                    {status === 'ACTIVE'
-                                      ? 'Connected'
-                                      : status === 'PENDING'
-                                        ? 'Request pending'
-                                        : 'Previously connected'}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="business-directory-action">
-                              {isActive ? (
-                                <button
-                                  type="button"
-                                  className="business-status-button"
-                                  disabled
-                                >
-                                  Connected
-                                </button>
-                              ) : isPending ? (
-                                <button
-                                  type="button"
-                                  className="business-status-button"
-                                  disabled
-                                >
-                                  Request Pending
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="login-button"
-                                  disabled={businessRequestingId === business.id}
-                                  onClick={() =>
-                                    handleBusinessJoinRequest(business.id)
-                                  }
-                                >
-                                  {businessRequestingId === business.id
-                                    ? 'Sending...'
-                                    : isInactive
-                                      ? 'Request Again'
-                                      : 'Request to Join'}
-                                </button>
-                              )}
-                            </div>
-                          </article>
-                        )
-                      })}
-                    </div>
-                  )}
-
-                  {!driverProfile?.is_registration_ready && (
-                    <p className="business-verification-note">
-                      Complete your required document verification before a business
-                      can approve your association request.
-                    </p>
-                  )}
-
-                </article>
-              </section>
-            ) : activeTab === 'My Profile' ? (
-                <section className="driver-profile-section">
-
-                  <div className="section-heading">
-                    <div>
-                      <h2>My Driver Profile</h2>
-                      <p className="section-subtitle">
-                        Your personal and verification details
-                      </p>
-                    </div>
-                  </div>
-
-                  {profileLoading ? (
-                    <p>Loading driver profile...</p>
-                  ) : !driverProfile ? (
-                    <p className="error-message">
-                      Driver profile is not available for this account.
-                    </p>
-                  ) : (
-                    <>
-                      <article className="driver-profile-card">
-                        <div className="driver-profile-heading">
-                          <div className="driver-profile-avatar">
-                            {driverProfile.full_name?.charAt(0)?.toUpperCase() || 'D'}
-                          </div>
-
-                          <div>
-                            <h3>{driverProfile.full_name || 'Driver'}</h3>
-                            <p>ManiLoad Driver</p>
-                          </div>
-                        </div>
-
-                        {!isEditingProfile ? (
-                          <>
-                            <div className="driver-profile-details">
-                              <div>
-                                <span>Full name</span>
-                                <strong>{driverProfile.full_name || 'Not provided'}</strong>
-                              </div>
-
-                              <div>
-                                <span>Additional contact number</span>
-                                <strong>
-                                  {driverProfile.additional_contact_number || 'Not provided'}
-                                </strong>
-                              </div>
-
-                              <div>
-                                <span>Account status</span>
-                                <strong>
-                                  {driverProfile.is_active ? 'Active' : 'Inactive'}
-                                </strong>
-                              </div>
-
-                              <div>
-                                <span>Registration status</span>
-                                <strong>
-                                  {driverProfile.is_registration_ready
-                                    ? 'Ready'
-                                    : 'Verification pending'}
-                                </strong>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              className="login-button"
-                              onClick={() => {
-                                setEditFullName(driverProfile.full_name || '')
-                                setEditAdditionalContact(
-                                  driverProfile.additional_contact_number || ''
-                                )
-                                setProfileError('')
-                                setProfileSaveMessage('')
-                                setIsEditingProfile(true)
-                              }}
-                            >
-                              Edit Profile
-                            </button>
-                          </>
-                        ) : (
-                          <form
-                            className="driver-profile-edit-form"
-                            onSubmit={handleDriverProfileUpdate}
-                          >
-                            <div className="profile-edit-grid">
-                              <div className="profile-edit-field">
-                                <label htmlFor="editDriverName">Full name</label>
-                                <input
-                                  id="editDriverName"
-                                  type="text"
-                                  value={editFullName}
-                                  onChange={(event) => setEditFullName(event.target.value)}
-                                  required
-                                />
-                              </div>
-
-                              <div className="profile-edit-field">
-                                <label htmlFor="editDriverContact">
-                                  Additional contact number
-                                </label>
-                                <input
-                                  id="editDriverContact"
-                                  type="tel"
-                                  inputMode="numeric"
-                                  value={editAdditionalContact}
-                                  onChange={(event) =>
-                                    setEditAdditionalContact(event.target.value)
-                                  }
-                                  placeholder="Enter 10-digit mobile number"
-                                />
-
-                              </div>
-                            </div>
-
-                            <div className="profile-edit-actions">
-                              <button
-                                type="submit"
-                                className="login-button"
-                                disabled={savingProfile}
-                              >
-                                {savingProfile ? 'Saving...' : 'Save Changes'}
-                              </button>
-
-                              <button
-                                type="button"
-                                className="document-view-button"
-                                disabled={savingProfile}
-                                onClick={() => {
-                                  setIsEditingProfile(false)
-                                  setProfileError('')
-                                }}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </form>
-                        )}
-                      </article>
-                      {profileError && (
-                        <p className="error-message">{profileError}</p>
-                      )}
-
-                      {profileSaveMessage && (
-                        <p className="upload-success">{profileSaveMessage}</p>
-                      )}
-
-
-                      <article className="driver-documents-card">
-                        <div className="driver-documents-heading">
-                          <h3>My Documents</h3>
-
-                          <form
-                            className="driver-upload-form"
-                            onSubmit={handleDriverDocumentUpload}
-                          >
-                            <label htmlFor="documentType">Document type</label>
-
-                            <select
-                              id="documentType"
-                              value={selectedDocumentType}
-                              onChange={(event) =>
-                                setSelectedDocumentType(event.target.value)
-                              }
-                            >
-                              <option value="DRIVING_LICENCE">Driving Licence</option>
-                              <option value="AADHAAR">Aadhaar</option>
-                              <option value="PAN">PAN Card</option>
-                            </select>
-
-                            <label htmlFor="driverDocumentFile">Choose document</label>
-
-                            <input
-                              id="driverDocumentFile"
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png"
-                              onChange={(event) =>
-                                setSelectedDocumentFile(event.target.files?.[0] || null)
-                              }
-                            />
-
-                            <p className="upload-help">
-                              PDF, JPG or PNG · Maximum file size 5 MB
-                            </p>
-
-                            {uploadError && (
-                              <p className="login-error">{uploadError}</p>
-                            )}
-
-                            {uploadMessage && (
-                              <p className="upload-success">{uploadMessage}</p>
-                            )}
-
-                            <button
-                              type="submit"
-                              className="login-button"
-                              disabled={uploadingDocument || !selectedDocumentFile}
-                            >
-                              {uploadingDocument ? 'Uploading...' : 'Upload Document'}
-                            </button>
-                          </form>
-
-                          <p>Track your document verification status</p>
-                        </div>
-
-                        {profileError && (
-                          <p className="error-message">{profileError}</p>
-                        )}
-
-                        {driverDocuments.length === 0 ? (
-                          <p className="empty-trips">
-                            No uploaded documents found.
-                          </p>
-                        ) : (
-                          <div className="driver-documents-list">
-                            {latestDriverDocuments.map((document) => {
-                              const documentLabel = document.document_type.replaceAll('_', ' ')
-
-                              return (
-                                <article
-                                  className="driver-document-group"
-                                  key={document.document_type}
-                                >
-                                  <div className="driver-document-row">
-                                    <div className="driver-document-info">
-                                      <div className="document-version-heading">
-                                        <strong>{documentLabel}</strong>
-                                        <span className="document-current-label">
-                                          Latest upload
-                                        </span>
-                                      </div>
-
-                                      <small>
-                                        {document.document_file_name || 'Uploaded document'}
-                                      </small>
-
-                                      <small
-                                        className={`document-status ${document.verification_status?.toLowerCase()}`}
-                                      >
-                                        {document.verification_status || 'Status unavailable'}
-                                      </small>
-
-                                      <small>
-                                        Uploaded:{' '}
-                                        {document.uploaded_at
-                                          ? new Date(document.uploaded_at).toLocaleDateString('en-IN')
-                                          : 'Date unavailable'}
-                                      </small>
-
-                                      {document.rejection_reason && (
-                                        <small className="document-rejection">
-                                          Reason: {document.rejection_reason}
-                                        </small>
-                                      )}
-
-                                      <div className="document-actions">
-                                        <button
-                                          type="button"
-                                          className="document-view-button"
-                                          onClick={() => handleDocumentView(document)}
-                                          disabled={viewingDocumentId === document.id}
-                                        >
-                                          {viewingDocumentId === document.id
-                                            ? 'Opening...'
-                                            : 'View document'}
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          className="document-download-button"
-                                          onClick={() => handleDocumentDownload(document)}
-                                          disabled={downloadingDocumentId === document.id}
-                                        >
-                                          {downloadingDocumentId === document.id
-                                            ? 'Downloading...'
-                                            : 'Download'}
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </article>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </article>
-
-                    </>
-                  )
-                  }
-
-                </section>
-              ) : activeTab === 'Overview' ? (
-                activeWorkspace === 'driver' ? (
-                  <>
-                    {/* Driver Overview */}
-                    <section className="overview-section">
-                      <div className="section-heading">
-                        <div>
-                          <h2>Driver Dashboard</h2>
-                          <p className="section-subtitle">
-                            Your trips, payments and expenses at a glance
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="metrics-grid">
-                        {[
-                          {
-                            key: 'assigned',
-                            label: 'Assigned Trips',
-                            icon: Truck,
-                            color: 'purple',
-                          },
-                          {
-                            key: 'in_progress',
-                            label: 'In Progress',
-                            icon: MapPinned,
-                            color: 'blue',
-                          },
-                          {
-                            key: 'completed',
-                            label: 'Completed Trips',
-                            icon: History,
-                            color: 'green',
-                          },
-                        ].map((metric) => (
-                          <article
-                            className={`metric-card ${metric.color}`}
-                            key={metric.key}
-                          >
-                            <p>
-                              <span>
-                                <metric.icon size={17} strokeWidth={2} />
-                              </span>
-                              {metric.label}
-                            </p>
-                            <h3>
-                              {driverDashboard.trips?.[metric.key] ?? 0}
-                            </h3>
-                          </article>
-                        ))}
-                      </div>
-                    </section>
-
-                    {/* Driver Payments */}
-                    <section className="overview-section">
-                      <div className="section-heading">
-                        <div>
-                          <h2>Payment Summary</h2>
-                          <p className="section-subtitle">
-                            Track your agreed payments and outstanding balance
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="metrics-grid">
-                        {[
-                          {
-                            key: 'current_agreed',
-                            label: 'Current Agreed',
-                            color: 'purple',
-                          },
-                          {
-                            key: 'received_under_current_agreements',
-                            label: 'Amount Received',
-                            color: 'green',
-                          },
-                          {
-                            key: 'remaining_under_current_agreements',
-                            label: 'Remaining Payable',
-                            color: 'orange',
-                          },
-                        ].map((metric) => (
-                          <article
-                            className={`metric-card ${metric.color}`}
-                            key={metric.key}
-                          >
-                            <p>{metric.label}</p>
-                            <h3>
-                              {formatValue(
-                                driverDashboard.payments?.[metric.key],
-                                true
-                              )}
-                            </h3>
-                          </article>
-                        ))}
-                      </div>
-                    </section>
-
-                    {/* Driver Expenses */}
-                    <section className="overview-section">
-                      <div className="section-heading">
-                        <div>
-                          <h2>Expense Summary</h2>
-                          <p className="section-subtitle">
-                            Track the status of your submitted expenses
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="metrics-grid">
-                        {[
-                          { key: 'pending', label: 'Pending', color: 'orange' },
-                          { key: 'approved', label: 'Approved', color: 'green' },
-                          { key: 'rejected', label: 'Rejected', color: 'purple' },
-                        ].map((metric) => (
-                          <article
-                            className={`metric-card ${metric.color}`}
-                            key={metric.key}
-                          >
-                            <p>{metric.label} Expenses</p>
-
-                            <h3>
-                              {formatValue(
-                                driverDashboard.expenses?.[metric.key],
-                                true
-                              )}
-                            </h3>
-
-                            <small className="expense-count">
-                              {driverDashboard.expenses?.[`${metric.key}_count`] ?? 0} submissions
-                            </small>
-                          </article>
-                        ))}
-                      </div>
-                    </section>
-
-                    {/* Recent Driver Trips */}
-                    <section className="recent-trips-section">
-                      <div className="recent-trips-heading">
-                        <div>
-                          <h2>Recent Trips</h2>
-                          <p>Your latest assigned transport activities</p>
-                        </div>
-
+                <div className="metrics-grid">
+                  {[
+                    {
+                      key: 'assigned',
+                      label: 'Assigned Trips',
+                      icon: Truck,
+                      color: 'purple',
+                    },
+                    {
+                      key: 'in_progress',
+                      label: 'In Progress',
+                      icon: MapPinned,
+                      color: 'blue',
+                    },
+                    {
+                      key: 'completed',
+                      label: 'Completed Trips',
+                      icon: History,
+                      color: 'green',
+                    },
+                  ].map((metric) => (
+                    <article
+                      className={`metric-card ${metric.color}`}
+                      key={metric.key}
+                    >
+                      <p>
                         <span>
-                          {driverDashboard.recent_trips?.length || 0} Trips
+                          <metric.icon size={17} strokeWidth={2} />
                         </span>
-                      </div>
+                        {metric.label}
+                      </p>
+                      <h3>
+                        {driverDashboard.trips?.[metric.key] ?? 0}
+                      </h3>
+                    </article>
+                  ))}
+                </div>
+              </section>
 
-                      {!driverDashboard.recent_trips?.length ? (
-                        <p className="empty-trips">
-                          No recent trips found.
-                        </p>
-                      ) : (
-                        <div className="recent-trips-list">
-                          {driverDashboard.recent_trips.map((trip) => (
-                            <article className="recent-trip-card" key={trip.id}>
-                              <div className="trip-card-top">
-                                <strong>{trip.customer_name}</strong>
-                                <span className="trip-status">{trip.status}</span>
-                              </div>
+              {/* Driver Expense Reimbursements */}
+              <section className="overview-section">
+                <div className="section-heading">
+                  <div>
+                    <h2>Expense Reimbursements</h2>
+                    <p className="section-subtitle">
+                      Owner-approved expenses, reimbursements received, and pending balance
+                    </p>
+                  </div>
+                </div>
 
-                              <div className="trip-route">
-                                <div className="route-point">
-                                  <span className="location-dot pickup-dot"></span>
-                                  <div>
-                                    <small>Pickup</small>
-                                    <strong>{trip.pickup_location}</strong>
-                                  </div>
-                                </div>
+                <div className="metrics-grid">
+                  {[
+                    { key: 'approved', label: 'Approved Expenses', value: driverApprovedReimbursementTotal, color: 'purple' },
+                    { key: 'received', label: 'Reimbursements Received', value: driverReimbursementReceivedTotal, color: 'green' },
+                    { key: 'pending', label: 'Pending Reimbursement', value: driverReimbursementPendingTotal, color: 'orange' },
+                  ].map((metric) => (
+                    <article className={`metric-card ${metric.color}`} key={metric.key}>
+                      <p>{metric.label}</p>
+                      <h3>{formatValue(metric.value, true)}</h3>
+                    </article>
+                  ))}
+                </div>
+              </section>
 
-                                <div className="route-connector">
-                                  <span className="route-truck">🚚</span>
-                                </div>
+              {/* Driver Expenses */}
+              <section className="overview-section">
+                <div className="section-heading">
+                  <div>
+                    <h2>Expense Summary</h2>
+                    <p className="section-subtitle">
+                      Track the status of your submitted expenses
+                    </p>
+                  </div>
+                </div>
 
-                                <div className="route-point">
-                                  <span className="location-dot destination-dot"></span>
-                                  <div>
-                                    <small>Destination</small>
-                                    <strong>{trip.drop_location}</strong>
-                                  </div>
-                                </div>
-                              </div>
+                <div className="metrics-grid">
+                  {[
+                    { key: 'pending', label: 'Pending', color: 'orange' },
+                    { key: 'approved', label: 'Approved', color: 'green' },
+                    { key: 'rejected', label: 'Rejected', color: 'purple' },
+                  ].map((metric) => (
+                    <article
+                      className={`metric-card ${metric.color}`}
+                      key={metric.key}
+                    >
+                      <p>{metric.label} Expenses</p>
 
-                              <div className="trip-card-bottom">
-                                <span>Agreed Rent</span>
-                                <strong>
-                                  {formatValue(trip.agreed_rent, true)}
-                                </strong>
-                              </div>
-                            </article>
-                          ))}
-                        </div>
-                      )}
-                    </section>
-                  </>
-                ) : (
-                  <>
-                    <section className="overview-section">
-                      <div className="section-heading">
-                        <div>
-                          <h2>Dashboard Overview</h2>
-                          <p className="section-subtitle">
-                            Your business summary at a glance
-                          </p>
-                        </div>
+                      <h3>
+                        {formatValue(
+                          driverDashboard.expenses?.[metric.key],
+                          true
+                        )}
+                      </h3>
 
-                        <span className="demo-label">
-                          {dashboard.month}/{dashboard.year}
-                        </span>
-                      </div>
+                      <small className="expense-count">
+                        {driverDashboard.expenses?.[`${metric.key}_count`] ?? 0} submissions
+                      </small>
+                    </article>
+                  ))}
+                </div>
+              </section>
 
-                      <div className="metrics-grid">
-                        {metrics.map((metric) => (
-                          <article
-                            className={`metric-card ${metric.color}`}
-                            key={metric.key}
-                          >
-                            <p>
-                              <span>
-                                <metric.icon size={17} strokeWidth={2} />
-                              </span>
-                              {metric.label}
-                            </p>
-
-                            <h3>
-                              {formatValue(dashboard[metric.key], metric.money)}
-                            </h3>
-                          </article>
-                        ))}
-                      </div>
-                    </section>
-
-                    <section className="recent-trips-section">
-                      <div className="recent-trips-heading">
-                        <div>
-                          <h2>Recent Trips</h2>
-                          <p>Your latest transport activities</p>
-                        </div>
-
-                        <span>{recentTrips.length} Trips</span>
-                      </div>
-
-                      {tripsLoading ? (
-                        <p>Loading recent trips...</p>
-                      ) : tripsError ? (
-                        <p className="trips-error">{tripsError}</p>
-                      ) : recentTrips.length === 0 ? (
-                        <p className="empty-trips">No recent trips found.</p>
-                      ) : (
-                        <div className="recent-trips-list">
-                          {recentTrips.map((trip) => (
-                            <article
-                              className="recent-trip-card"
-                              key={trip.id}
-                            >
-                              <div className="trip-card-top">
-                                <strong>{trip.customer_name}</strong>
-                                <span className="trip-status">{trip.status}</span>
-                              </div>
-
-                              <div className="trip-route">
-                                <div className="route-point">
-                                  <span className="location-dot pickup-dot"></span>
-                                  <div>
-                                    <small>Pickup</small>
-                                    <strong>{trip.pickup_location}</strong>
-                                  </div>
-                                </div>
-
-                                <div className="route-connector">
-                                  <span className="route-truck">🚚</span>
-                                </div>
-
-                                <div className="route-point">
-                                  <span className="location-dot destination-dot"></span>
-                                  <div>
-                                    <small>Destination</small>
-                                    <strong>{trip.drop_location}</strong>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="trip-card-bottom">
-                                <span>Agreed Rent</span>
-                                <strong>
-                                  {formatValue(trip.agreed_rent, true)}
-                                </strong>
-                              </div>
-                            </article>
-                          ))}
-                        </div>
-                      )}
-                    </section>
-
-                    <section className="monthly-performance-section">
-                      <div className="monthly-performance-heading">
-                        <div>
-                          <h2>Monthly Performance</h2>
-                          <p>View your monthly business performance</p>
-                        </div>
-
-                        <select
-                          className="month-selector"
-                          value={selectedReportMonth}
-                          onChange={(event) =>
-                            setSelectedReportMonth(event.target.value)
-                          }
-                        >
-                          {monthlyReport.map((report) => {
-                            const monthValue =
-                              `${report.year}-${String(report.month).padStart(2, '0')}`
-
-                            return (
-                              <option key={monthValue} value={monthValue}>
-                                {report.month_label}
-                              </option>
-                            )
-                          })}
-                        </select>
-                      </div>
-
-                      {reportLoading ? (
-                        <p>Loading monthly report...</p>
-                      ) : reportError ? (
-                        <p className="error-message">{reportError}</p>
-                      ) : selectedMonthlyData ? (
-                        <div className="monthly-summary-grid">
-                          <div className="monthly-summary-card">
-                            <p>Revenue</p>
-                            <h3>
-                              {formatValue(selectedMonthlyData.revenue, true)}
-                            </h3>
-                          </div>
-
-                          <div className="monthly-summary-card">
-                            <p>Expenses</p>
-                            <h3>
-                              {formatValue(selectedMonthlyData.expenses, true)}
-                            </h3>
-                          </div>
-
-                          <div className="monthly-summary-card">
-                            <p>Profit</p>
-                            <h3>
-                              {formatValue(selectedMonthlyData.profit, true)}
-                            </h3>
-                          </div>
-                        </div>
-                      ) : (
-                        <p>No monthly report data available.</p>
-                      )}
-                    </section>
-                  </>
-                )
-              ) : (
-                <section className="workspace-placeholder">
-                  <div className="workspace-placeholder-icon">
-                    <h2>
-                      {navigationItems.find(
-                        (item) => item.label === activeTab
-                      )?.label}
-                    </h2>
+              {/* Recent Driver Trips */}
+              <section className="recent-trips-section">
+                <div className="recent-trips-heading">
+                  <div>
+                    <h2>Recent Trips</h2>
+                    <p>Your latest assigned transport activities</p>
                   </div>
 
-                  <p>
-                    This section is being prepared for the ManiLoad Driver
-                    Workspace.
+                  <span>
+                    {driverDashboard.recent_trips?.filter((trip) => ['DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'].includes(trip.status)).length || 0} Trips
+                  </span>
+                </div>
+
+                {!driverDashboard.recent_trips?.some((trip) => ['DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'].includes(trip.status)) ? (
+                  <p className="empty-trips">
+                    No recent trips found.
                   </p>
-                </section>
-              )}
+                ) : (
+                  <div className="recent-trips-list">
+                    {driverDashboard.recent_trips.filter((trip) => ['DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'].includes(trip.status)).map((trip) => (
+                      <article className="recent-trip-card" key={trip.id}>
+                        <div className="trip-card-top">
+                          <strong>{trip.customer_name}</strong>
+                          <span className={`trip-status trip-status-${String(trip.status || "").toLowerCase()}`}>{({ DRAFT: "Draft", ASSIGNED: "Assigned", IN_PROGRESS: "In Progress", COMPLETED: "Completed" })[trip.status] || trip.status}</span>
+                        </div>
+
+                        <div className="trip-route">
+                          <div className="route-point">
+                            <span className="location-dot pickup-dot"></span>
+                            <div>
+                              <small>Pickup</small>
+                              <strong>{trip.pickup_location}</strong>
+                            </div>
+                          </div>
+
+                          <div className="route-connector">
+                            <span className="route-truck">🚚</span>
+                          </div>
+
+                          <div className="route-point">
+                            <span className="location-dot destination-dot"></span>
+                            <div>
+                              <small>Destination</small>
+                              <strong>{trip.drop_location}</strong>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="trip-card-bottom">
+                          <span>Agreed Rent</span>
+                          <strong>
+                            {formatValue(trip.agreed_rent, true)}
+                          </strong>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+            ) : (
+            <>
+              <section className="overview-section">
+                <div className="section-heading">
+                  <div>
+                    <h2>Dashboard Overview</h2>
+                    <p className="section-subtitle">
+                      Your business summary at a glance
+                    </p>
+                  </div>
+
+                  <span className="demo-label">
+                    {dashboard.month}/{dashboard.year}
+                  </span>
+                </div>
+
+                <div className="metrics-grid">
+                  {metrics.map((metric) => (
+                    <article
+                      className={`metric-card ${metric.color}`}
+                      key={metric.key}
+                    >
+                      <p>
+                        <span>
+                          <metric.icon size={17} strokeWidth={2} />
+                        </span>
+                        {metric.label}
+                      </p>
+
+                      <h3>
+                        {formatValue(dashboard[metric.key], metric.money)}
+                      </h3>
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              <section className="recent-trips-section">
+                <div className="recent-trips-heading">
+                  <div>
+                    <h2>Recent Trips</h2>
+                    <p>Your latest transport activities</p>
+                  </div>
+
+                  <span>{recentTrips.length} Trips</span>
+                </div>
+
+                {tripsLoading ? (
+                  <p>Loading recent trips...</p>
+                ) : tripsError ? (
+                  <p className="trips-error">{tripsError}</p>
+                ) : recentTrips.length === 0 ? (
+                  <p className="empty-trips">No recent trips found.</p>
+                ) : (
+                  <div className="recent-trips-list">
+                    {recentTrips.map((trip) => (
+                      <article
+                        className="recent-trip-card"
+                        key={trip.id}
+                      >
+                        <div className="trip-card-top">
+                          <strong>{trip.customer_name}</strong>
+                          <span className={`trip-status trip-status-${String(trip.status || "").toLowerCase()}`}>{({ DRAFT: "Draft", ASSIGNED: "Assigned", IN_PROGRESS: "In Progress", COMPLETED: "Completed" })[trip.status] || trip.status}</span>
+                        </div>
+
+                        <div className="trip-route">
+                          <div className="route-point">
+                            <span className="location-dot pickup-dot"></span>
+                            <div>
+                              <small>Pickup</small>
+                              <strong>{trip.pickup_location}</strong>
+                            </div>
+                          </div>
+
+                          <div className="route-connector">
+                            <span className="route-truck">🚚</span>
+                          </div>
+
+                          <div className="route-point">
+                            <span className="location-dot destination-dot"></span>
+                            <div>
+                              <small>Destination</small>
+                              <strong>{trip.drop_location}</strong>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="trip-card-bottom">
+                          <span>Agreed Rent</span>
+                          <strong>
+                            {formatValue(trip.agreed_rent, true)}
+                          </strong>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="monthly-performance-section">
+                <div className="monthly-performance-heading">
+                  <div>
+                    <h2>Monthly Performance</h2>
+                    <p>View your monthly business performance</p>
+                  </div>
+
+                  <select
+                    className="month-selector"
+                    value={selectedReportMonth}
+                    onChange={(event) =>
+                      setSelectedReportMonth(event.target.value)
+                    }
+                  >
+                    {monthlyReport.map((report) => {
+                      const monthValue =
+                        `${report.year}-${String(report.month).padStart(2, '0')}`
+
+                      return (
+                        <option key={monthValue} value={monthValue}>
+                          {report.month_label}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </div>
+
+                {reportLoading ? (
+                  <p>Loading monthly report...</p>
+                ) : reportError ? (
+                  <p className="error-message">{reportError}</p>
+                ) : selectedMonthlyData ? (
+                  <div className="monthly-summary-grid">
+                    <div className="monthly-summary-card">
+                      <p>Revenue</p>
+                      <h3>
+                        {formatValue(selectedMonthlyData.revenue, true)}
+                      </h3>
+                    </div>
+
+                    <div className="monthly-summary-card">
+                      <p>Expenses</p>
+                      <h3>
+                        {formatValue(selectedMonthlyData.expenses, true)}
+                      </h3>
+                    </div>
+
+                    <div className="monthly-summary-card">
+                      <p>Profit</p>
+                      <h3>
+                        {formatValue(selectedMonthlyData.profit, true)}
+                      </h3>
+                    </div>
+                  </div>
+                ) : (
+                  <p>No monthly report data available.</p>
+                )}
+              </section>
+            </>
+            )
+            ) : activeTab === 'My Expenses' ? (
+            <DriverExpenses accessToken={accessToken} />
+            ) : activeTab === 'Expenses' && detectedAccountType === 'BUSINESS_OWNER' ? (
+            <OwnerExpenses accessToken={accessToken} />
+            ) : activeTab === 'Payments' && detectedAccountType === 'BUSINESS_OWNER' ? (
+            <OwnerPayments accessToken={accessToken} />
+            ) : activeTab === 'My Payments' && detectedAccountType !== 'BUSINESS_OWNER' ? (
+            <DriverPayments accessToken={accessToken} />
+            ) : (
+            <section className="workspace-placeholder">
+              <div className="workspace-placeholder-icon">
+                <h2>
+                  {activeNavigationItems.find(
+                    (item) => item.label === activeTab
+                  )?.label}
+                </h2>
+              </div>
+
+              <p>
+                This section is being prepared for the ManiLoad Driver
+                Workspace.
+              </p>
+            </section>
+            )}
           </div >
         </main >
 
 
         <nav className="mobile-navigation" aria-label="Main navigation">
-          {[
-            { label: 'Overview', icon: Home },
-            { label: 'My Trips', icon: MapPinned },
-            { label: 'My Expenses', icon: Receipt },
-            { label: 'My Payments', icon: Wallet },
-          ].map((item) => (
+          {(detectedAccountType === 'BUSINESS_OWNER'
+            ? [
+              { label: 'Overview', icon: Home },
+              { label: 'Trips', icon: MapPinned },
+              { label: 'Expenses', icon: Receipt },
+              { label: 'Payments', icon: Wallet },
+            ]
+            : [
+              { label: 'Overview', icon: Home },
+              { label: 'My Trips', icon: MapPinned },
+              { label: 'My Expenses', icon: Receipt },
+              { label: 'My Payments', icon: Wallet },
+            ]
+          ).map((item) => (
             <button
               key={item.label}
-              className={
-                activeTab === item.label ? 'nav-item active' : 'nav-item'
-              }
+              className={activeTab === item.label ? 'nav-item active' : 'nav-item'}
               onClick={() => {
-                setActiveTab(item.label);
-                setMobileMoreOpen(false);
+                setActiveTab(item.label)
+                setMobileMoreOpen(false)
               }}
             >
               <item.icon size={21} strokeWidth={2} />
-              <small>{item.label === 'Overview' ? 'Home' : item.label.replace('My ', '')}</small>
+
+              <small>
+                {item.label === 'Overview'
+                  ? 'Home'
+                  : item.label.replace('My ', '')}
+              </small>
             </button>
           ))}
 
           <button
             className={
               mobileMoreOpen ||
-                !['Overview', 'My Trips', 'My Expenses', 'My Payments'].includes(activeTab)
+                !(
+                  detectedAccountType === 'BUSINESS_OWNER'
+                    ? ['Overview', 'Trips', 'Expenses', 'Payments']
+                    : ['Overview', 'My Trips', 'My Expenses', 'My Payments']
+                ).includes(activeTab)
                 ? 'nav-item active'
                 : 'nav-item'
             }
@@ -1879,17 +1965,23 @@ function App() {
 
         {mobileMoreOpen && (
           <div className="mobile-more-menu">
-            {navigationItems
+            {activeNavigationItems
               .filter((item) =>
-                ['My Profile', 'My Documents', 'My Businesses', 'My Vehicles', 'Trip History'].includes(item.label)
+                detectedAccountType === 'BUSINESS_OWNER'
+                  ? !['Overview', 'Trips', 'Expenses', 'Payments'].includes(item.label)
+                  : !['Overview', 'My Trips', 'My Expenses', 'My Payments'].includes(item.label)
               )
               .map((item) => (
                 <button
                   key={item.label}
-                  className={activeTab === item.label ? 'mobile-more-link active' : 'mobile-more-link'}
+                  className={
+                    activeTab === item.label
+                      ? 'mobile-more-link active'
+                      : 'mobile-more-link'
+                  }
                   onClick={() => {
-                    setActiveTab(item.label);
-                    setMobileMoreOpen(false);
+                    setActiveTab(item.label)
+                    setMobileMoreOpen(false)
                   }}
                 >
                   <item.icon size={19} />
@@ -1939,7 +2031,6 @@ function App() {
               {[
                 { value: 'DRIVER', title: 'Driver', icon: '🚚' },
                 { value: 'BUSINESS_OWNER', title: 'Business Owner', icon: '🏢' },
-                { value: 'OWNER_DRIVER', title: 'Owner-Driver', icon: '🚛' },
               ].map((type) => (
                 <button
                   type="button"
@@ -1958,54 +2049,52 @@ function App() {
             </div>
 
             <form onSubmit={handleRegister}>
-              {(accountType === 'DRIVER' ||
-                accountType === 'OWNER_DRIVER') && (
-                  <>
-                    <label htmlFor="fullName">Driver full name</label>
+              {accountType === 'DRIVER' && (
+                <>
+                  <label htmlFor="fullName">Driver full name</label>
+                  <input
+                    id="fullName"
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                    placeholder="Enter full name"
+                    autoComplete="name"
+                  />
+                </>
+              )}
+
+              {accountType === 'BUSINESS_OWNER' && (
+                <>
+                  <label htmlFor="businessName">Business name</label>
+                  <input
+                    id="businessName"
+                    value={businessName}
+                    onChange={(event) => setBusinessName(event.target.value)}
+                    placeholder="Enter business name"
+                  />
+
+                  <div className="form-group">
+                    <label htmlFor="businessPhone">Business Phone Number</label>
+
                     <input
-                      id="fullName"
-                      value={fullName}
-                      onChange={(event) => setFullName(event.target.value)}
-                      placeholder="Enter full name"
-                      autoComplete="name"
+                      id="businessPhone"
+                      type="tel"
+                      inputMode="numeric"
+                      value={businessPhone}
+                      onChange={(event) => setBusinessPhone(event.target.value)}
+                      placeholder="Enter your 10-digit valid mobile number."
+                      className="form-control phone-input"
                     />
-                  </>
-                )}
+                  </div>
 
-              {(accountType === 'BUSINESS_OWNER' ||
-                accountType === 'OWNER_DRIVER') && (
-                  <>
-                    <label htmlFor="businessName">Business name</label>
-                    <input
-                      id="businessName"
-                      value={businessName}
-                      onChange={(event) => setBusinessName(event.target.value)}
-                      placeholder="Enter business name"
-                    />
-
-                    <div className="form-group">
-                      <label htmlFor="businessPhone">Business Phone Number</label>
-
-                      <input
-                        id="businessPhone"
-                        type="tel"
-                        inputMode="numeric"
-                        value={businessPhone}
-                        onChange={(event) => setBusinessPhone(event.target.value)}
-                        placeholder="Enter your 10-digit valid mobile number."
-                        className="form-control phone-input"
-                      />
-                    </div>
-
-                    <label htmlFor="businessCity">City (optional)</label>
-                    <input
-                      id="businessCity"
-                      value={businessCity}
-                      onChange={(event) => setBusinessCity(event.target.value)}
-                      placeholder="Enter city"
-                    />
-                  </>
-                )}
+                  <label htmlFor="businessCity">City (optional)</label>
+                  <input
+                    id="businessCity"
+                    value={businessCity}
+                    onChange={(event) => setBusinessCity(event.target.value)}
+                    placeholder="Enter city"
+                  />
+                </>
+              )}
 
               <div className="form-group">
                 <label htmlFor="registerPhone">Personal Phone Number</label>

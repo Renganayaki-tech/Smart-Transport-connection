@@ -11,6 +11,13 @@ from decimal import Decimal
 class TripSerializer(serializers.ModelSerializer):
     
     total_trip_expense = serializers.SerializerMethodField()
+    business_name = serializers.CharField(source='business.business_name', read_only=True)
+    assigned_driver_name = serializers.CharField(
+        source='driver.full_name', read_only=True, allow_null=True
+    )
+    assigned_vehicle_number = serializers.CharField(
+        source='vehicle.vehicle_number', read_only=True, allow_null=True
+    )
 
     class Meta:
         model = Trip
@@ -18,6 +25,9 @@ class TripSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "business",
+            "business_name",
+            "assigned_driver_name",
+            "assigned_vehicle_number",
             "vehicle",
             "driver",
             "created_by",
@@ -28,6 +38,7 @@ class TripSerializer(serializers.ModelSerializer):
             "goods_description",
             "load_quantity",
             "quantity_unit",
+            "load_weight_tonnes",
             "agreed_rent",
             "planned_start_datetime",
             "planned_end_datetime",
@@ -40,6 +51,7 @@ class TripSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "id",
+            "business_name",
             "vehicle",
             "driver",
             "created_by",
@@ -135,6 +147,13 @@ class TripSerializer(serializers.ModelSerializer):
             errors["planned_end_datetime"] = (
                 "Planned end must be after planned start."
             )
+
+        quantity_unit = attrs.get("quantity_unit", getattr(self.instance, "quantity_unit", None))
+        weight = attrs.get("load_weight_tonnes", getattr(self.instance, "load_weight_tonnes", None))
+        if quantity_unit in [Trip.QuantityUnit.BAGS, Trip.QuantityUnit.PIECES, Trip.QuantityUnit.OTHER] and weight is not None and weight <= 0:
+            errors["load_weight_tonnes"] = "Total load weight must be greater than zero tonnes."
+        if quantity_unit in [Trip.QuantityUnit.TONNES, Trip.QuantityUnit.KG] and weight is not None:
+            errors["load_weight_tonnes"] = "Enter load weight separately only for BAGS, PIECES or OTHER."
 
         if errors:
             raise serializers.ValidationError(errors)
